@@ -14,7 +14,7 @@ ENV_CONFIG = {
     'horizon': 1000, 'decision_repeat': 5, 'physics_world_step_size': 0.02,
     'driving_reward': 1.0, 'speed_reward': 0.1, 'success_reward': 10.0,
     'out_of_road_penalty': 5.0, 'crash_vehicle_penalty': 5.0,
-    'crash_object_penalty': 5.0, 'use_lateral_reward': False,
+    'crash_object_penalty': 5.0, 'use_lateral_reward': True,
     'out_of_road_done': True, 'crash_vehicle_done': True,
     'crash_object_done': True, 'truncate_as_terminate': False, 'log_level': 30,
     'vehicle_config': {
