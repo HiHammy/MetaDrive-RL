@@ -7,7 +7,7 @@ import json
 import shutil
 from agent_a_config import (ROOT, environment_config, run_path, versions, write_json,
                             validate_spaces, episode, summarize)
-
+from copy import deepcopy
 
 def main():
     parser = argparse.ArgumentParser()
