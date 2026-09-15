@@ -1,4 +1,9 @@
-﻿"""Step-by-step navigation diagnostic for Agent A versus MetaDrive's expert."""
+"""Step-by-step navigation diagnostic for Agent A versus MetaDrive's expert.
+
+Use --replay-validation-history to reproduce the same sequential validation
+history used by evaluate_agent.py / failure_analysis.py before recording the
+target seed.
+"""
 
 import argparse
 import csv
@@ -23,6 +28,9 @@ NAV_COLUMNS = [
 ]
 
 
+# ------------------------------------------------------------------
+# BASIC HELPERS
+# ------------------------------------------------------------------
 def safe_lane_index(lane):
     if lane is None:
         return ""
@@ -83,6 +91,46 @@ def termination_reason(info, terminated, truncated):
     return "|".join(reasons)
 
 
+# ------------------------------------------------------------------
+# VALIDATION-HISTORY REPLAY
+# ------------------------------------------------------------------
+def replay_validation_history(env, action_function, start_seed, target_seed, horizon):
+    """Replay earlier validation seeds without saving telemetry."""
+
+    if target_seed <= start_seed:
+        return
+
+    print(
+        f"  replaying validation history {start_seed} through {target_seed - 1}...",
+        flush=True,
+    )
+
+    for seed in range(start_seed, target_seed):
+        obs, _ = env.reset(seed=seed)
+
+        for _step in range(1, horizon + 1):
+            action = np.asarray(action_function(obs), dtype=float).reshape(-1)
+
+            if len(action) != 2:
+                raise RuntimeError(
+                    f"Expected two-dimensional action, got {action}"
+                )
+
+            obs, _reward, terminated, truncated, _info = env.step(action)
+
+            if terminated or truncated:
+                break
+        else:
+            raise RuntimeError(
+                f"Replay seed {seed} did not terminate within horizon."
+            )
+
+    print("  validation-history replay complete.", flush=True)
+
+
+# ------------------------------------------------------------------
+# TARGET-SEED DIAGNOSTIC
+# ------------------------------------------------------------------
 def run_controller(env, controller_name, action_function, seed, horizon, output_csv):
     obs, _ = env.reset(seed=seed)
 
@@ -92,14 +140,11 @@ def run_controller(env, controller_name, action_function, seed, horizon, output_
     for step in range(1, horizon + 1):
         vehicle = env.agent
 
-        # These are the 10 navigation values in the actual observation
-        # presented to the controller before this action.
         nav = np.asarray(obs[9:19], dtype=float)
 
         if len(nav) != 10:
             raise RuntimeError(f"Expected 10 navigation values, got {len(nav)}")
 
-        # Sanity check against MetaDrive's navigation object.
         direct_nav = np.asarray(
             vehicle.navigation.get_navi_info(), dtype=float
         ).reshape(-1)
@@ -192,10 +237,16 @@ def run_controller(env, controller_name, action_function, seed, horizon, output_
         f"termination={final['termination_reason']}"
     )
 
-    print(f"  observation navigation matches MetaDrive internal values: {all_nav_match}")
+    print(
+        f"  observation navigation matches MetaDrive internal values: "
+        f"{all_nav_match}"
+    )
     print(f"  saved: {output_csv}")
 
 
+# ------------------------------------------------------------------
+# MAIN
+# ------------------------------------------------------------------
 def main():
     parser = argparse.ArgumentParser()
 
@@ -208,6 +259,15 @@ def main():
     )
 
     parser.add_argument("--seed", type=int, default=1008)
+
+    parser.add_argument(
+        "--replay-validation-history",
+        action="store_true",
+        help=(
+            "Replay all earlier validation seeds before the target seed "
+            "to reproduce sequential evaluation history."
+        ),
+    )
 
     args = parser.parse_args()
 
@@ -240,19 +300,29 @@ def main():
         metadata["splits"],
     )
 
-    config.update(
-        use_render=False,
-        start_seed=args.seed,
-        num_scenarios=1,
-    )
+    # Preserve the original one-seed diagnostic behavior unless replay is
+    # explicitly requested. Replay mode keeps the full validation split
+    # configured so earlier validation seeds can be stepped sequentially.
+    if args.replay_validation_history:
+        config.update(use_render=False)
+    else:
+        config.update(
+            use_render=False,
+            start_seed=args.seed,
+            num_scenarios=1,
+        )
+
+    output_suffix = "_replay" if args.replay_validation_history else ""
 
     output_dir = (
         run
         / "diagnostics"
-        / f"{args.checkpoint}_seed{args.seed}"
+        / f"{args.checkpoint}_seed{args.seed}{output_suffix}"
     )
 
-    # Agent A
+    # ------------------------------------------------------------------
+    # AGENT A
+    # ------------------------------------------------------------------
     agent_env = MetaDriveEnv(config)
 
     try:
@@ -267,6 +337,17 @@ def main():
         def agent_action(obs):
             return model.predict(obs, deterministic=True)[0]
 
+        if args.replay_validation_history:
+            print("\nAgent A environment:", flush=True)
+
+            replay_validation_history(
+                env=agent_env,
+                action_function=agent_action,
+                start_seed=validation_start,
+                target_seed=args.seed,
+                horizon=config["horizon"],
+            )
+
         run_controller(
             env=agent_env,
             controller_name="agent_a",
@@ -279,11 +360,27 @@ def main():
     finally:
         agent_env.close()
 
-    # MetaDrive built-in expert under the SAME environment configuration.
+    # ------------------------------------------------------------------
+    # METADRIVE EXPERT
+    # ------------------------------------------------------------------
     expert_env = MetaDriveEnv(config)
 
     try:
         validate_spaces(expert_env)
+
+        # Important: when replay is enabled, use Agent A for the prior seeds
+        # here too. That gives both target environments the same preceding
+        # policy/environment history; only the TARGET controller differs.
+        if args.replay_validation_history:
+            print("\nExpert comparison environment:", flush=True)
+
+            replay_validation_history(
+                env=expert_env,
+                action_function=agent_action,
+                start_seed=validation_start,
+                target_seed=args.seed,
+                horizon=config["horizon"],
+            )
 
         def expert_action(_obs):
             return expert(expert_env.agent)
@@ -301,6 +398,12 @@ def main():
         expert_env.close()
 
     print("\nDiagnostic complete.")
+
+    if args.replay_validation_history:
+        print("Sequential validation history replay: ENABLED")
+    else:
+        print("Sequential validation history replay: DISABLED")
+
     print(f"Output directory: {output_dir}")
 
 

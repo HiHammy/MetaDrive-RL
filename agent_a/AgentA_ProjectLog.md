@@ -1367,3 +1367,781 @@ Only after the higher-priority experiments above will additional tuning be consi
 
 These parameters will not be exhaustively brute-forced. Any future experiment should have a specific reason based on Agent A behavior, PPO diagnostics, or published continuous-control PPO practice.
 
+---
+
+# Agent A Targeted Tuning Results and Transition to Failure Analysis — September 13–14, 2026
+
+The previously proposed Agent A tuning plan was carried out through several additional controlled experiments.
+
+These experiments produced useful negative results and changed the direction of Agent A development.
+
+The main conclusion is that further blind PPO hyperparameter tuning is no longer the preferred strategy.
+
+Instead, Agent A development will transition to a more scientific failure-analysis workflow:
+
+1. identify exactly where and why the current policy fails,
+2. quantify the dominant failure modes,
+3. formulate a specific hypothesis,
+4. make a targeted intervention,
+5. test whether that intervention reduces the intended failure mode.
+
+The objective is no longer to change PPO settings simply because additional settings remain available.
+
+---
+
+## Symmetric Network-Capacity Experiment
+
+The existing baseline uses:
+
+- Actor: `64 × 64`
+- Critic: `64 × 64`
+
+A controlled experiment increased both networks to:
+
+- Actor: `128 × 128`
+- Critic: `128 × 128`
+
+Everything else remained at the current baseline:
+
+- Training seed: 1
+- 500 training scenarios
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- Batch size: `256`
+- `n_epochs = 10`
+- Approximately 2M environment steps
+- Standard Gaussian exploration
+- No sensor dropout
+
+The run completed successfully at:
+
+- 2,007,040 actual environment steps
+
+The model was evaluated on validation scenarios `1000–1009`.
+
+Results:
+
+| Architecture | Success Rate | Mean Route Completion |
+|---|---:|---:|
+| `64×64 / 64×64` baseline | **50%** | **72.52%** |
+| `128×128 / 128×128` | 10% | 46.26% |
+
+The larger symmetric network performed substantially worse.
+
+It achieved only one destination success on the 10-scenario screen.
+
+### Network-Capacity Decision
+
+Do not proceed directly to a symmetric `256 × 256` network.
+
+The result provides no evidence that simply increasing both policy and value-network capacity improves Agent A.
+
+The possibility that actor and critic capacity should be treated differently remained open and was investigated later with an asymmetric-network experiment.
+
+---
+
+## gSDE Exploration Experiment
+
+Stable-Baselines3 PPO supports generalized State-Dependent Exploration (gSDE) for continuous-action environments.
+
+Because Agent A controls:
+
+- steering
+- throttle/brake
+
+gSDE was evaluated as a potentially more structured exploration mechanism than standard Gaussian action exploration.
+
+The controlled experiment used:
+
+- `use_sde = True`
+- `sde_sample_freq = 4`
+- Actor: `64 × 64`
+- Critic: `64 × 64`
+- Training seed: 1
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- 500 training scenarios
+- Approximately 2M environment steps
+
+Everything except the exploration mechanism remained at the baseline configuration.
+
+The run completed successfully at:
+
+- 2,007,040 environment steps
+- approximately 7,357 seconds of training time
+
+### gSDE Training Behavior
+
+The run showed severe instability during training.
+
+One particularly large PPO update occurred around 716,800 environment steps:
+
+- `approx_kl ≈ 21.06`
+- `clip_fraction ≈ 0.53`
+
+Additional unusually large KL events occurred later.
+
+At approximately the same time, rollout reward collapsed from large positive values to values near zero or slightly negative and remained poor for much of the remaining training.
+
+### gSDE Validation Result
+
+Evaluation on validation scenarios `1000–1009` produced:
+
+- Destination success: **0%**
+- Mean route completion: **1.50%**
+- Vehicle collisions: 0%
+- Any collisions: 0%
+- Off-road rate: 10%
+- Truncation rate: **90%**
+- Mean episode length: approximately 922 steps
+
+The policy generally did not crash.
+
+Instead, it learned behavior characterized by extremely little route progress and often remained in the environment until the horizon expired.
+
+### gSDE Decision
+
+Reject the tested configuration:
+
+`use_sde=True, sde_sample_freq=4`
+
+No multi-seed follow-up is justified for this specific configuration.
+
+This experiment does not prove that every possible gSDE configuration is unusable, but gSDE tuning is no longer a high-priority direction for Agent A.
+
+---
+
+## Initial Action Standard-Deviation Study
+
+Standard PPO continuous-action policies begin with an action distribution whose initial exploration scale is controlled by:
+
+`log_std_init`
+
+The SB3 default is approximately:
+
+`log_std_init = 0`
+
+which corresponds to:
+
+`initial standard deviation = exp(0) = 1.0`
+
+After reviewing large-scale continuous-control PPO literature, two smaller initial exploration scales were tested:
+
+- `log_std_init = -0.7`
+- `log_std_init = -1.0`
+
+These correspond approximately to:
+
+- `exp(-0.7) ≈ 0.50`
+- `exp(-1.0) ≈ 0.37`
+
+Everything else remained identical to the current baseline.
+
+All three configurations were therefore compared using:
+
+- Training seed: 1
+- 500 training scenarios
+- 2M-step training budget
+- Actor: `64 × 64`
+- Critic: `64 × 64`
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- Standard Gaussian exploration
+
+### Validation Results
+
+Validation scenarios `1000–1009`:
+
+| `log_std_init` | Approx. Initial Std. Dev. | Success Rate | Mean Route Completion |
+|---:|---:|---:|---:|
+| **0.0** | **1.00** | **50%** | **72.52%** |
+| -1.0 | 0.37 | 30% | 68.30% |
+| -0.7 | 0.50 | 0% | 39.71% |
+
+The default configuration remained strongest.
+
+The `-1.0` configuration was reasonably functional but did not outperform the baseline.
+
+The literature-motivated `-0.7` configuration performed substantially worse in this MetaDrive task.
+
+### Initial-Exploration Decision
+
+Keep:
+
+`log_std_init = 0`
+
+This is an important example of why published PPO settings should not be copied blindly across environments.
+
+A value that performs strongly across other continuous-control benchmarks does not necessarily transfer to this driving task.
+
+---
+
+## Recovered 1000-Scenario Training Experiment
+
+During the literature review, increasing training diversity from 500 to 1000 scenarios was initially identified as a potentially promising future experiment.
+
+A review of the existing Agent A results directory showed that this experiment had already been completed earlier.
+
+Four 1000-scenario runs were recovered:
+
+- Training seed 0
+- Training seed 1
+- Training seed 4
+- Training seed 5
+
+All four used:
+
+- Training scenarios: `0–999`
+- 2,007,040 actual environment steps
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- Batch size: `256`
+- `n_epochs = 10`
+- Success reward: `100`
+- The same current PPO recipe
+
+Therefore these are directly useful for determining whether simply doubling scenario diversity improves generalization under the same 2M-step compute budget.
+
+### Full 50-Scenario Results
+
+| Training Seed | 500 Scenarios Success | 500 Route | 1000 Scenarios Success | 1000 Route |
+|---:|---:|---:|---:|---:|
+| 0 | **46%** | **75.12%** | 10% | 50.70% |
+| 1 | **50%** | **79.48%** | 24% | 66.50% |
+| 4 | **42%** | **73.97%** | 28% | 68.22% |
+| 5 | 24% | 65.78% | **30%** | **66.93%** |
+
+Aggregate performance:
+
+| Training Set | Mean Success | Mean Route Completion |
+|---|---:|---:|
+| **500 scenarios** | **40.5%** | **≈73.6%** |
+| 1000 scenarios | 23.0% | ≈63.1% |
+
+Three of the four paired training seeds performed worse when trained on 1000 scenarios.
+
+### Scenario-Diversity Interpretation
+
+This result does **not** establish that additional scenario diversity is inherently harmful.
+
+Instead, it shows:
+
+> Doubling training diversity from 500 to 1000 scenarios while keeping the total training budget fixed at approximately 2M environment steps degraded Agent A validation performance.
+
+With twice as many scenarios but the same number of total interactions, the average amount of experience available per scenario is approximately halved.
+
+A future experiment could investigate whether scenario diversity must be scaled together with the overall training budget, for example:
+
+- 500 scenarios / 2M steps
+- 1000 scenarios / approximately 4M steps
+
+However, this is not currently a priority.
+
+The existing 500-scenario baseline remains preferable.
+
+---
+
+## Asymmetric Actor/Critic Capacity Experiment
+
+The poor `128×128 / 128×128` result did not completely answer whether the critic alone might benefit from additional representational capacity.
+
+A new experiment therefore kept the successful policy network unchanged:
+
+- Actor: `64 × 64`
+
+while increasing only the value network:
+
+- Critic: `128 × 128`
+
+Everything else remained at baseline.
+
+Training configuration:
+
+- Training seed: 1
+- 500 training scenarios
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- Batch size: `256`
+- `n_epochs = 10`
+- `log_std_init = 0`
+- gSDE disabled
+- Approximately 2M environment steps
+
+Training completed successfully at:
+
+- 2,007,040 environment steps
+- approximately 10,547 seconds
+
+### Validation Result
+
+Validation scenarios `1000–1009`:
+
+| Architecture | Success | Mean Route Completion |
+|---|---:|---:|
+| **Actor 64×64 / Critic 64×64** | **50%** | 72.52% |
+| Actor 64×64 / Critic 128×128 | 40% | **73.42%** |
+
+The larger critic increased mean route completion by only approximately 0.9 percentage points while reducing destination success from 50% to 40%.
+
+The failure pattern was also informative.
+
+The asymmetric model produced:
+
+- 4 destination successes
+- 4 collision failures
+- 2 off-road failures
+
+Several collision failures occurred after substantial route progress:
+
+- Seed 1000: 85.6% route completion before failure
+- Seed 1005: 78.9%
+- Seed 1003: 60.7%
+
+### Asymmetric-Network Decision
+
+Do not expand the asymmetric architecture to additional training seeds at this time.
+
+The critic-capacity change did not produce a convincing performance improvement.
+
+This experiment also reinforced an increasingly important observation:
+
+Agent A often makes substantial route progress but fails because of a particular event near the end of the episode.
+
+Increasing generic network capacity does not explain or directly address those failure mechanisms.
+
+---
+
+# Transition Away From Blind Hyperparameter Tuning
+
+The recent experiments collectively show diminishing returns from generic PPO parameter tuning.
+
+Recent tested ideas include:
+
+- Learning-rate bracket
+- Training-horizon extension
+- Rollout-length bracket
+- Symmetric network enlargement
+- gSDE exploration
+- Initial exploration-scale changes
+- Increased training-scenario count
+- Asymmetric critic enlargement
+
+Several of these experiments produced clear negative results.
+
+The current leading baseline remains:
+
+- Actor: `64 × 64`
+- Critic: `64 × 64`
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- Batch size: `256`
+- `n_epochs = 10`
+- `gamma = 0.99`
+- `gae_lambda = 0.95`
+- Clip range: `0.2`
+- `log_std_init = 0`
+- gSDE disabled
+- 500 training scenarios
+- Approximately 2M environment steps
+
+The strongest reproducible model remains training seed 1:
+
+- **50% destination success**
+- **79.48% mean route completion**
+
+on the full 50-scenario validation set.
+
+At this stage, continuing to modify PPO parameters without understanding the actual failure mechanisms risks becoming an unfocused hyperparameter search.
+
+Agent A development will therefore temporarily stop training new variants and move to systematic failure analysis.
+
+---
+
+# Agent A Failure Analysis Plan
+
+The next research question is:
+
+> Why does the current best Agent A fail on approximately half of the held-out validation scenarios?
+
+The purpose of the failure-analysis phase is to determine whether the dominant limitation is:
+
+- intersection/navigation handling,
+- lane keeping or road curvature,
+- traffic interaction,
+- longitudinal control,
+- early control instability,
+- timeout / insufficient progress,
+- or another failure mechanism.
+
+The analysis will use the frozen current best Agent A model and validation scenarios:
+
+`1000–1049`
+
+No retraining is required.
+
+---
+
+## Diagnostic Tool Roles
+
+The existing evaluation and diagnostic tools will remain in place.
+
+They serve different purposes and should not be merged unnecessarily.
+
+**Evaluator = scoreboard**
+
+`evaluate_agent.py`
+
+Purpose:
+
+- Official validation measurement
+- Success rate
+- Mean route completion
+- Collision rate
+- Off-road rate
+- Comparison between checkpoints and experimental variants
+- Future A/B/C research comparison
+
+This script should remain stable and relatively simple.
+
+---
+
+**Failure Analysis = autopsy report**
+
+`failure_analysis.py`
+
+Purpose:
+
+- Run the frozen policy across the complete validation set
+- Collect rich per-step telemetry
+- Identify recurring failure patterns
+- Quantify how and where failures occur
+- Produce evidence for the next targeted intervention
+
+This will be a new tool.
+
+---
+
+**Diagnose Seed = microscope**
+
+`diagnose_seed.py`
+
+Purpose:
+
+- Deep inspection of an individual scenario
+- Step-by-step navigation information
+- Lane and reference-lane state
+- Steering and throttle/brake behavior
+- Comparison against the MetaDrive built-in expert
+- Detailed investigation of representative failures discovered by the population-level failure analysis
+
+The existing diagnostic will remain useful after the new failure-analysis tool is added.
+
+---
+
+## Failure-Analysis Data Architecture
+
+Failure Analysis v1 will intentionally separate:
+
+1. **Raw telemetry**
+2. **Derived facts**
+3. **Human or later rule-based interpretation**
+
+This prevents the diagnostic code from prematurely deciding why an episode failed.
+
+For example, the script should not automatically label a failure:
+
+`INTERSECTION / NAVIGATION FAILURE`
+
+simply because an off-road event happened near a lane transition.
+
+Instead it should record the underlying facts first.
+
+---
+
+## Per-Step Raw Telemetry
+
+Where supported by MetaDrive 0.4.3, the new tool should collect fields such as:
+
+- Scenario seed
+- Step number
+- Route completion
+- Steering action
+- Throttle/brake action
+- Vehicle speed
+- Lateral position
+- Current lane
+- Reference lanes
+- Navigation-state values
+- Reward
+- Cumulative reward
+- Collision flags
+- Off-road flag
+- Termination state
+- Truncation state
+- Termination reason
+
+The existing `diagnose_seed.py` already demonstrates that many of these values can be reliably collected.
+
+---
+
+## Additional Derived Context
+
+Failure Analysis should additionally attempt to derive:
+
+- Reference-lane changes
+- Steps since the most recent navigation/reference-lane transition
+- Distance traveled since the most recent reference transition
+- Current lane type
+- Reference-lane type
+- Heading error relative to the reference lane
+- Lateral error relative to the reference lane
+- Nearby-vehicle count
+- Nearest-vehicle distance
+- Road curvature / bend context near failure
+- Whether a navigation transition occurred shortly before failure
+
+These fields should be treated as measured or derived context rather than automatically interpreted as the root cause.
+
+---
+
+## Episode-Level Summary
+
+Each validation scenario should produce one episode-summary row containing information such as:
+
+- Scenario seed
+- Success
+- Final route completion
+- Episode length
+- Termination reason
+- Collision type
+- Off-road status
+- Final speed
+- Mean speed
+- Maximum speed
+- Mean absolute steering
+- Mean throttle/brake action
+- Fraction of steps braking
+- Fraction of steps at full throttle
+- Final current lane
+- Final reference lanes
+- Number of reference/navigation transitions
+- Steps since final reference transition
+- Distance since final reference transition
+- Nearby-vehicle count at failure
+- Nearest-vehicle distance at failure
+
+---
+
+## Failure Review Taxonomy
+
+After the raw telemetry and derived context have been generated, failed episodes can be manually reviewed and assigned to categories such as:
+
+- `INTERSECTION / NAVIGATION FAILURE`
+- `CURVE / LANE-KEEPING FAILURE`
+- `TRAFFIC-CONFLICT FAILURE`
+- `SPEED / LONGITUDINAL-CONTROL FAILURE`
+- `EARLY OFF-ROAD / CONTROL INSTABILITY`
+- `TIMEOUT / INSUFFICIENT PROGRESS`
+- `OTHER / UNCLEAR`
+
+The failure category should initially remain blank until the evidence is reviewed.
+
+This preserves the distinction between:
+
+**what happened**
+
+and
+
+**why we think it happened**
+
+---
+
+# New Scientific Agent A Workflow
+
+Future Agent A modifications should follow:
+
+**Observation → Hypothesis → Intervention → Prediction → Controlled Experiment → Result**
+
+Example:
+
+Observation:
+
+A large fraction of failed validation episodes occur shortly after navigation/reference-lane transitions.
+
+Hypothesis:
+
+The policy does not reliably handle intersection/navigation transitions.
+
+Intervention:
+
+Modify training data, curriculum, observation representation, or reward design specifically to improve navigation-transition behavior.
+
+Prediction:
+
+The rate of transition-associated failures should decrease while performance on unrelated validation scenarios should remain approximately unchanged.
+
+Controlled experiment:
+
+Train the modified method using the same seeds, environment, compute budget, and validation protocol.
+
+Result:
+
+Compare both overall validation performance and the specific failure mode targeted by the intervention.
+
+This workflow is preferred over arbitrary experiments such as changing `clip_range`, `gamma`, or another PPO parameter without evidence that the parameter is related to the observed failure mechanism.
+
+---
+
+# Immediate Next Step
+
+Create:
+
+`agent_a/failure_analysis.py`
+
+Do not replace:
+
+- `evaluate_agent.py`
+- `diagnose_seed.py`
+
+The first Failure Analysis run will use the current best reproducible Agent A:
+
+- Training seed: 1
+- 500-scenario training set
+- Approximately 2M training steps
+- Actor: `64 × 64`
+- Critic: `64 × 64`
+
+and evaluate all:
+
+`1000–1049`
+
+validation scenarios.
+
+The first objective is not to improve Agent A.
+
+The first objective is to determine, quantitatively and reproducibly:
+
+> **What is actually preventing the current Agent A from reaching the destination on its failed validation scenarios?**
+
+Only after that question is answered will the next Agent A training intervention be selected.
+
+# Agent A Failure Analysis and Speed-Control Study — September 14–15, 2026
+
+## Failure Analysis
+
+Added `failure_analysis.py` to determine why the current best Agent A fails rather than continuing blind PPO tuning.
+
+Current best reproducible model:
+
+`a_repro500_baseline_2m_s1`
+
+Full validation set (`1000–1049`):
+
+| Metric | Result |
+| --- | ---: |
+| Destination success | **50%** |
+| Mean route completion | **79.48%** |
+| Vehicle collision | **28%** |
+| Off-road | **22%** |
+
+Of the 25 failures:
+
+- 14 were vehicle collisions
+- 11 were off-road failures
+- 0 were timeouts
+
+The Failure Analysis results matched `evaluate_agent.py` exactly, confirming that the additional telemetry did not change policy behavior.
+
+Initial telemetry indicated that many failures occurred after substantial route progress and were associated with high speed, nearby traffic, difficult road geometry, and/or navigation transitions.
+
+---
+
+## Diagnose-Seed Replay Fix
+
+The original `diagnose_seed.py` could produce a different trajectory when a validation seed was run by itself.
+
+Example — seed 1048:
+
+- Official evaluator / Failure Analysis: **off-road at 91.5%**
+- Standalone diagnostic: **vehicle collision at 79.8%**
+
+Added:
+
+`--replay-validation-history`
+
+This replays the earlier validation scenarios before the target seed.
+
+With replay enabled, seed 1048 reproduced the official result exactly:
+
+- Off-road
+- 91.5% route completion
+- Reward = 251.43
+
+Replay mode will therefore be used when diagnosing failures from the official validation sequence.
+
+---
+
+## Frozen-Policy Speed-Cap Experiment
+
+To test whether excessive speed was contributing causally to failures, the same frozen Agent A checkpoint was evaluated with lower vehicle-speed limits.
+
+No retraining or PPO changes were performed.
+
+| Max Speed | Success | Collision | Off-Road | Mean Route |
+| ---: | ---: | ---: | ---: | ---: |
+| **40 km/h** | 50% | 28% | 22% | 79.48% |
+| **35 km/h** | 60% | 18% | 22% | 80.91% |
+| **30 km/h** | **66%** | 20% | **14%** | **85.20%** |
+
+Reducing the physical speed limit from 40 to 30 km/h improved destination success by **16 percentage points** without changing the trained policy weights.
+
+Conclusion:
+
+> Excessive operating speed is causally contributing to a meaningful fraction of Agent A's failures.
+
+This does not prove that an agent trained at 30 km/h will achieve the same 66% result.
+
+---
+
+## Next Controlled Experiment
+
+`train_agent_a.py` was extended with:
+
+`--max-speed-kmh`
+
+The next experiment changes only:
+
+`40 km/h → 30 km/h`
+
+while keeping the current reproducible PPO baseline unchanged.
+
+Training seeds:
+
+`0, 1, 2, 3`
+
+Run names:
+
+- `a_repro500_maxspeed30_2m_s0`
+- `a_repro500_maxspeed30_2m_s1`
+- `a_repro500_maxspeed30_2m_s2`
+- `a_repro500_maxspeed30_2m_s3`
+
+Each run uses:
+
+- 500 training scenarios
+- 2M requested training steps
+- Learning rate `3e-4`
+- `n_steps = 20480`
+- Batch size `256`
+- 10 PPO epochs
+- 64×64 actor and critic
+- `success_reward = 100`
+- `speed_reward = 0.1`
+- gSDE disabled
+- Same reproducible training-scenario mechanism
+
+### Hypothesis
+
+If the 40 km/h operating point is limiting learning as well as evaluation performance, then the 30 km/h models should outperform their matched 40 km/h training seeds.
+
+The 30 km/h configuration will only replace the current baseline if the improvement is reasonably consistent across multiple training seeds.
