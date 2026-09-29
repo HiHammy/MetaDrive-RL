@@ -168,6 +168,19 @@ def run_controller(env, controller_name, action_function, seed, horizon, output_
 
         obs, reward, terminated, truncated, info = env.step(action)
 
+        post_vehicle = env.agent
+
+        post_on_lane = bool(getattr(post_vehicle, "on_lane", False))
+        post_on_white_continuous_line = bool(
+            getattr(post_vehicle, "on_white_continuous_line", False)
+        )
+        post_on_yellow_continuous_line = bool(
+            getattr(post_vehicle, "on_yellow_continuous_line", False)
+        )
+        post_on_broken_line = bool(
+            getattr(post_vehicle, "on_broken_line", False)
+        )
+
         total_reward += float(reward)
 
         row = {
@@ -184,6 +197,14 @@ def run_controller(env, controller_name, action_function, seed, horizon, output_
             "route_completion_post_action": float(
                 info.get("route_completion", np.nan)
             ),
+            "on_lane_post_action": post_on_lane,
+            "on_white_continuous_line_post_action": (
+                post_on_white_continuous_line
+            ),
+            "on_yellow_continuous_line_post_action": (
+                post_on_yellow_continuous_line
+            ),
+            "on_broken_line_post_action": post_on_broken_line,
             "reward": float(reward),
             "cumulative_reward": total_reward,
             "arrive_dest": bool(info.get("arrive_dest", False)),
@@ -290,7 +311,8 @@ def main():
     if not checkpoint.is_file():
         parser.error(f"Checkpoint not found: {checkpoint}")
 
-    from metadrive import MetaDriveEnv
+    #from metadrive import MetaDriveEnv
+    from agent_a_env import AgentAMetaDriveEnv
     from metadrive.examples import expert
     from stable_baselines3 import PPO
 
@@ -323,8 +345,8 @@ def main():
     # ------------------------------------------------------------------
     # AGENT A
     # ------------------------------------------------------------------
-    agent_env = MetaDriveEnv(config)
-
+    #agent_env = MetaDriveEnv(config)
+    agent_env =AgentAMetaDriveEnv(config)
     try:
         validate_spaces(agent_env)
 
@@ -363,8 +385,8 @@ def main():
     # ------------------------------------------------------------------
     # METADRIVE EXPERT
     # ------------------------------------------------------------------
-    expert_env = MetaDriveEnv(config)
-
+    #expert_env = MetaDriveEnv(config)
+    expert_env = AgentAMetaDriveEnv(config)
     try:
         validate_spaces(expert_env)
 

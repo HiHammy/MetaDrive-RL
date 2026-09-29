@@ -1,0 +1,1056 @@
+"""Clean PPO training. New run folders prevent accidental checkpoint overwrites."""
+
+import argparse
+from copy import deepcopy
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+
+import numpy as np
+#from metadrive import MetaDriveEnv
+from agent_a_env import AgentAMetaDriveEnv
+from smooth_reward import smooth_reward_components
+from agent_a_config import (
+    ROOT,
+    SPLITS,
+    ENV_CONFIG,
+    PPO_CONFIG,
+    environment_config,
+    run_path,
+    versions,
+    write_json,
+    validate_spaces,
+)
+
+
+#class ReproducibleMetaDriveEnv(MetaDriveEnv):
+class ReproducibleMetaDriveEnv(AgentAMetaDriveEnv):
+    """
+    MetaDrive environment with deterministic training-scenario sampling.
+
+    Optional traffic-risk reward shaping is computed ONLY from the exact
+    policy-visible pre-action observation. It does not add observations,
+    use object IDs, or use simulator ground truth that the policy cannot see.
+
+    Optional smooth-driving reward shaping uses training-time simulator
+    navigation/reference-lane geometry. It changes only the reward and does
+    not add information to the policy observation.
+    """
+
+    STATE_NAV_FEATURES = 19
+    VEHICLE_FEATURES_PER_SLOT = 4
+
+    def __init__(
+        self,
+        config,
+        training_seed,
+        traffic_risk_weight=0.0,
+        traffic_risk_horizon_s=3.0,
+        traffic_risk_distance_m=5.0,
+        smooth_lane_weight=0.0,
+        smooth_heading_weight=0.0,
+        smooth_heading_scale_deg=15.0,
+    ):
+        self._training_scenario_rng = np.random.RandomState(training_seed)
+
+        self._traffic_risk_weight = float(traffic_risk_weight)
+        self._traffic_risk_horizon_s = float(traffic_risk_horizon_s)
+        self._traffic_risk_distance_m = float(traffic_risk_distance_m)
+
+        self._smooth_lane_weight = float(smooth_lane_weight)
+        self._smooth_heading_weight = float(smooth_heading_weight)
+        self._smooth_heading_scale_deg = float(smooth_heading_scale_deg)
+
+        self._last_policy_observation = None
+        self._last_traffic_risk = 0.0
+
+        super().__init__(config)
+
+    def reset(self, seed=None):
+        if seed is None:
+            seed = int(
+                self._training_scenario_rng.randint(
+                    self.start_index,
+                    self.start_index + self.num_scenarios,
+                )
+            )
+
+        observation, info = super().reset(seed=seed)
+
+        self._last_policy_observation = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).copy()
+
+        self._last_traffic_risk = self._traffic_risk_from_observation(
+            self._last_policy_observation
+        )
+
+        return observation, info
+
+    def _traffic_risk_from_observation(self, observation):
+        """
+        Return a scalar risk in [0, 1] using only the four policy-visible
+        nearby-vehicle entries.
+
+        Each nearby-vehicle slot contains:
+            [relative_forward_position,
+             relative_lateral_position,
+             relative_forward_velocity,
+             relative_lateral_velocity]
+
+        MetaDrive normalizes both position and velocity to [0, 1].
+        We decode those values using the same lidar distance and agent
+        max-speed scales that MetaDrive uses.
+
+        For each present vehicle, assume constant relative velocity and
+        compute the predicted time and distance of closest approach (CPA).
+        Risk is nonzero only when:
+          - closest approach is in the future,
+          - it occurs within traffic_risk_horizon_s,
+          - the predicted center-to-center distance is below
+            traffic_risk_distance_m.
+
+        The maximum risk across the visible vehicle slots is used so the
+        shaping term does not grow simply because traffic density is higher.
+        """
+        if self._traffic_risk_weight <= 0.0:
+            return 0.0
+
+        obs = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).reshape(-1)
+
+        vehicle = self.agent
+
+        num_others = int(
+            vehicle.config["lidar"]["num_others"]
+        )
+        num_lasers = int(
+            vehicle.config["lidar"]["num_lasers"]
+        )
+        lidar_distance_m = float(
+            vehicle.config["lidar"]["distance"]
+        )
+        max_speed_kmh = float(
+            vehicle.max_speed_km_h
+        )
+
+        expected_size = (
+            self.STATE_NAV_FEATURES
+            + num_others * self.VEHICLE_FEATURES_PER_SLOT
+            + num_lasers
+        )
+
+        if obs.size != expected_size:
+            raise RuntimeError(
+                "Traffic-risk reward expected observation size "
+                f"{expected_size}, got {obs.size}. "
+                "Refusing to guess a different observation layout."
+            )
+
+        risk = 0.0
+
+        start = self.STATE_NAV_FEATURES
+
+        for slot_index in range(num_others):
+            slot_start = (
+                start
+                + slot_index * self.VEHICLE_FEATURES_PER_SLOT
+            )
+            slot = obs[
+                slot_start:
+                slot_start + self.VEHICLE_FEATURES_PER_SLOT
+            ]
+
+            # MetaDrive zero-pads unused nearby-vehicle slots.
+            if np.all(slot == 0.0):
+                continue
+
+            position_m = (
+                (2.0 * slot[:2] - 1.0)
+                * lidar_distance_m
+            )
+
+            relative_velocity_mps = (
+                (2.0 * slot[2:] - 1.0)
+                * max_speed_kmh
+                / 3.6
+            )
+
+            # Ignore vehicles whose centers are already clearly behind the
+            # ego vehicle. This first experiment targets forward/crossing
+            # collision risk rather than rear-approach behavior.
+            if position_m[0] < 0.0:
+                continue
+
+            velocity_sq = float(
+                np.dot(
+                    relative_velocity_mps,
+                    relative_velocity_mps,
+                )
+            )
+
+            if velocity_sq <= 1e-12:
+                continue
+
+            time_to_cpa_s = float(
+                -np.dot(
+                    position_m,
+                    relative_velocity_mps,
+                )
+                / velocity_sq
+            )
+
+            if (
+                time_to_cpa_s <= 0.0
+                or time_to_cpa_s
+                > self._traffic_risk_horizon_s
+            ):
+                continue
+
+            cpa_position_m = (
+                position_m
+                + relative_velocity_mps * time_to_cpa_s
+            )
+
+            cpa_distance_m = float(
+                np.linalg.norm(cpa_position_m)
+            )
+
+            if cpa_distance_m >= self._traffic_risk_distance_m:
+                continue
+
+            time_factor = (
+                1.0
+                - time_to_cpa_s
+                / self._traffic_risk_horizon_s
+            )
+
+            distance_factor = (
+                1.0
+                - cpa_distance_m
+                / self._traffic_risk_distance_m
+            )
+
+            vehicle_risk = float(
+                np.clip(
+                    time_factor * distance_factor,
+                    0.0,
+                    1.0,
+                )
+            )
+
+            risk = max(risk, vehicle_risk)
+
+        return float(risk)
+
+    def step(self, action):
+        # The stored observation is exactly the observation on which PPO
+        # selected this action. Compute risk BEFORE advancing the simulator.
+        pre_action_risk = float(
+            self._last_traffic_risk
+        )
+
+        pre_action_smooth = smooth_reward_components(
+            self.agent,
+            lane_weight=self._smooth_lane_weight,
+            heading_weight=self._smooth_heading_weight,
+            heading_scale_deg=self._smooth_heading_scale_deg,
+        )
+
+        observation, reward, terminated, truncated, info = super().step(
+            action
+        )
+
+        risk_penalty = (
+            self._traffic_risk_weight
+            * pre_action_risk
+        )
+
+        reward_after_traffic_risk = (
+            float(reward) - risk_penalty
+        )
+
+        smooth_penalty = float(
+            pre_action_smooth["total_penalty"]
+        )
+
+        shaped_reward = (
+            reward_after_traffic_risk
+            - smooth_penalty
+        )
+
+        # Diagnostic fields only. They do not enter the policy observation.
+        info = dict(info)
+        info["base_reward_before_traffic_risk"] = float(reward)
+        info["traffic_risk"] = pre_action_risk
+        info["traffic_risk_penalty"] = risk_penalty
+        info["reward_after_traffic_risk"] = reward_after_traffic_risk
+
+        info["smooth_reward_valid"] = bool(
+            pre_action_smooth["valid"]
+        )
+        info["smooth_lane_component"] = float(
+            pre_action_smooth["lane_component"]
+        )
+        info["smooth_heading_component"] = float(
+            pre_action_smooth["heading_component"]
+        )
+        info["smooth_lane_penalty"] = float(
+            pre_action_smooth["lane_penalty"]
+        )
+        info["smooth_heading_penalty"] = float(
+            pre_action_smooth["heading_penalty"]
+        )
+        info["smooth_reward_penalty"] = smooth_penalty
+        info["reward_after_all_shaping"] = shaped_reward
+
+        self._last_policy_observation = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).copy()
+
+        if terminated or truncated:
+            self._last_traffic_risk = 0.0
+        else:
+            self._last_traffic_risk = self._traffic_risk_from_observation(
+                self._last_policy_observation
+            )
+
+        return (
+            observation,
+            shaped_reward,
+            terminated,
+            truncated,
+            info,
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+
+    # ------------------------------------------------------------------
+    # BASIC RUN SETTINGS
+    # ------------------------------------------------------------------
+    parser.add_argument("--run", required=True)
+
+    parser.add_argument(
+        "--steps",
+        type=int,
+        default=100_000,
+    )
+
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="PPO training seed, not a map seed.",
+    )
+
+    # ------------------------------------------------------------------
+    # SCENARIO SPLITS
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--train-split",
+        type=int,
+        nargs=2,
+        metavar=("START", "COUNT"),
+        default=None,
+        help="Optional training split override: START COUNT.",
+    )
+
+    parser.add_argument(
+        "--validation-split",
+        type=int,
+        nargs=2,
+        metavar=("START", "COUNT"),
+        default=None,
+        help="Optional validation split override: START COUNT.",
+    )
+
+    parser.add_argument(
+        "--test-split",
+        type=int,
+        nargs=2,
+        metavar=("START", "COUNT"),
+        default=None,
+        help="Optional reserved-test split override: START COUNT.",
+    )
+
+    # ------------------------------------------------------------------
+    # MAX VEHICLE SPEED
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--max-speed-kmh",
+        type=float,
+        default=None,
+        help="Optional override for the default agent maximum speed in km/h.",
+    )
+
+    # ------------------------------------------------------------------
+    # OPTIONAL TRAFFIC-RISK REWARD SHAPING
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--traffic-risk-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Optional dense traffic-risk penalty weight. "
+            "0.0 preserves the original reward exactly."
+        ),
+    )
+
+    parser.add_argument(
+        "--traffic-risk-horizon-s",
+        type=float,
+        default=3.0,
+        help=(
+            "Future closest-approach horizon in seconds for the "
+            "traffic-risk reward."
+        ),
+    )
+
+    parser.add_argument(
+        "--traffic-risk-distance-m",
+        type=float,
+        default=5.0,
+        help=(
+            "Predicted closest-approach distance below which "
+            "traffic risk becomes nonzero."
+        ),
+    )
+
+    # ------------------------------------------------------------------
+    # OPTIONAL SMOOTH-DRIVING REWARD SHAPING
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--smooth-lane-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Lane-centering penalty weight. "
+            "0.0 disables lane-center shaping."
+        ),
+    )
+
+    parser.add_argument(
+        "--smooth-heading-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Heading-alignment penalty weight. "
+            "0.0 disables heading shaping."
+        ),
+    )
+
+    parser.add_argument(
+        "--smooth-heading-scale-deg",
+        type=float,
+        default=15.0,
+        help=(
+            "Heading error in degrees corresponding to "
+            "a normalized heading component of 1.0."
+        ),
+    )
+
+    # ------------------------------------------------------------------
+    # LEARNING RATE
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--learning-rate",
+        type=float,
+        default=None,
+        help="Optional override for PPO learning rate.",
+    )
+
+    # ------------------------------------------------------------------
+    # N_STEPS
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--n-steps",
+        type=int,
+        default=None,
+        help="Optional override for PPO rollout length.",
+    )
+
+    # ------------------------------------------------------------------
+    # NETWORK SIZE
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--net-size",
+        type=int,
+        default=None,
+        help="Optional hidden-layer size for both actor and critic.",
+    )
+
+    # ------------------------------------------------------------------
+    # ACTOR / CRITIC SIZE
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--actor-size",
+        type=int,
+        default=None,
+        help="Optional hidden-layer size for the actor only.",
+    )
+
+    parser.add_argument(
+        "--critic-size",
+        type=int,
+        default=None,
+        help="Optional hidden-layer size for the critic only.",
+    )
+
+    # ------------------------------------------------------------------
+    # INITIAL ACTION STANDARD DEVIATION
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--log-std-init",
+        type=float,
+        default=None,
+        help="Optional initial log standard deviation for continuous actions.",
+    )
+
+    # ------------------------------------------------------------------
+    # gSDE EXPLORATION
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--use-sde",
+        action="store_true",
+        help="Enable generalized State Dependent Exploration (gSDE).",
+    )
+
+    parser.add_argument(
+        "--sde-sample-freq",
+        type=int,
+        default=None,
+        help="How often to resample gSDE exploration noise.",
+    )
+
+    args = parser.parse_args()
+
+    if args.steps <= 0 or args.seed < 0:
+        parser.error("steps must be positive; seed must be nonnegative")
+
+    if args.traffic_risk_weight < 0:
+        parser.error("traffic-risk-weight must be nonnegative")
+
+    if args.traffic_risk_horizon_s <= 0:
+        parser.error("traffic-risk-horizon-s must be positive")
+
+    if args.traffic_risk_distance_m <= 0:
+        parser.error("traffic-risk-distance-m must be positive")
+
+    if args.smooth_lane_weight < 0:
+        parser.error("smooth-lane-weight must be nonnegative")
+
+    if args.smooth_heading_weight < 0:
+        parser.error("smooth-heading-weight must be nonnegative")
+
+    if args.smooth_heading_scale_deg <= 0:
+        parser.error("smooth-heading-scale-deg must be positive")
+
+    # ------------------------------------------------------------------
+    # SCENARIO SPLITS
+    # ------------------------------------------------------------------
+    effective_splits = {
+        name: list(values)
+        for name, values in SPLITS.items()
+    }
+
+    split_overrides = {
+        "train": args.train_split,
+        "validation": args.validation_split,
+        "test_reserved": args.test_split,
+    }
+
+    for split_name, override in split_overrides.items():
+        if override is None:
+            continue
+
+        start, count = override
+
+        if start < 0 or count <= 0:
+            parser.error(
+                f"{split_name} split START must be nonnegative "
+                "and COUNT must be positive"
+            )
+
+        effective_splits[split_name] = [start, count]
+
+    # Copy the baseline environment configuration so command-line experiments
+    # do not modify the permanent configuration in agent_a_config.py.
+    env_overrides = deepcopy(ENV_CONFIG)
+
+    # ------------------------------------------------------------------
+    # MAX VEHICLE SPEED
+    # ------------------------------------------------------------------
+    if args.max_speed_kmh is not None:
+        if args.max_speed_kmh <= 0:
+            parser.error("max-speed-kmh must be positive")
+
+        try:
+            env_overrides["agent_configs"]["default_agent"][
+                "max_speed_km_h"
+            ] = args.max_speed_kmh
+        except KeyError as exc:
+            raise RuntimeError(
+                "Expected max speed at "
+                "ENV_CONFIG['agent_configs']['default_agent']['max_speed_km_h']; "
+                "refusing to guess a different configuration path."
+            ) from exc
+
+    # Copy the baseline PPO configuration so command-line experiments do not
+    # modify the permanent configuration in agent_a_config.py.
+    ppo_config = dict(PPO_CONFIG)
+
+    # ------------------------------------------------------------------
+    # LEARNING RATE
+    # ------------------------------------------------------------------
+    if args.learning_rate is not None:
+        if args.learning_rate <= 0:
+            parser.error("learning-rate must be positive")
+
+        ppo_config["learning_rate"] = args.learning_rate
+
+    # ------------------------------------------------------------------
+    # N_STEPS
+    # ------------------------------------------------------------------
+    if args.n_steps is not None:
+        if args.n_steps <= 1:
+            parser.error("n-steps must be greater than 1")
+
+        ppo_config["n_steps"] = args.n_steps
+
+    # ------------------------------------------------------------------
+    # NETWORK SIZE
+    # ------------------------------------------------------------------
+    if args.net_size is not None:
+        if args.net_size <= 0:
+            parser.error("net-size must be positive")
+
+        # Copy policy_kwargs before modifying it so the baseline config
+        # remains untouched.
+        policy_kwargs = dict(
+            ppo_config.get("policy_kwargs", {})
+        )
+
+        policy_kwargs["net_arch"] = dict(
+            pi=[args.net_size, args.net_size],
+            vf=[args.net_size, args.net_size],
+        )
+
+        ppo_config["policy_kwargs"] = policy_kwargs
+
+    # ------------------------------------------------------------------
+    # ACTOR / CRITIC SIZE
+    # ------------------------------------------------------------------
+    if args.actor_size is not None or args.critic_size is not None:
+        if args.actor_size is not None and args.actor_size <= 0:
+            parser.error("actor-size must be positive")
+
+        if args.critic_size is not None and args.critic_size <= 0:
+            parser.error("critic-size must be positive")
+
+        # Copy policy_kwargs and net_arch before modifying them so the
+        # baseline config remains untouched.
+        policy_kwargs = dict(
+            ppo_config.get("policy_kwargs", {})
+        )
+
+        net_arch = dict(
+            policy_kwargs.get(
+                "net_arch",
+                {
+                    "pi": [64, 64],
+                    "vf": [64, 64],
+                },
+            )
+        )
+
+        if args.actor_size is not None:
+            net_arch["pi"] = [
+                args.actor_size,
+                args.actor_size,
+            ]
+
+        if args.critic_size is not None:
+            net_arch["vf"] = [
+                args.critic_size,
+                args.critic_size,
+            ]
+
+        policy_kwargs["net_arch"] = net_arch
+        ppo_config["policy_kwargs"] = policy_kwargs
+
+    # ------------------------------------------------------------------
+    # INITIAL ACTION STANDARD DEVIATION
+    # ------------------------------------------------------------------
+    if args.log_std_init is not None:
+        # Copy policy_kwargs before modifying it so the baseline config
+        # remains untouched.
+        policy_kwargs = dict(
+            ppo_config.get("policy_kwargs", {})
+        )
+
+        policy_kwargs["log_std_init"] = args.log_std_init
+
+        ppo_config["policy_kwargs"] = policy_kwargs
+
+    # ------------------------------------------------------------------
+    # gSDE EXPLORATION
+    # ------------------------------------------------------------------
+    if args.sde_sample_freq is not None and not args.use_sde:
+        parser.error(
+            "--sde-sample-freq requires --use-sde"
+        )
+
+    if args.use_sde:
+        ppo_config["use_sde"] = True
+
+        if args.sde_sample_freq is None:
+            ppo_config["sde_sample_freq"] = 4
+        else:
+            if args.sde_sample_freq <= 0:
+                parser.error(
+                    "sde-sample-freq must be positive"
+                )
+
+            ppo_config["sde_sample_freq"] = (
+                args.sde_sample_freq
+            )
+
+    # ------------------------------------------------------------------
+    # IMPORT STABLE-BASELINES3
+    # ------------------------------------------------------------------
+    from stable_baselines3 import PPO
+    from stable_baselines3.common.callbacks import CheckpointCallback
+    from stable_baselines3.common.logger import configure
+    from stable_baselines3.common.monitor import Monitor
+
+    # ------------------------------------------------------------------
+    # CREATE RUN DIRECTORY
+    # ------------------------------------------------------------------
+    run = run_path(args.run)
+    run.mkdir(parents=True, exist_ok=False)
+
+    checkpoints = run / "checkpoints"
+    checkpoints.mkdir()
+
+    (run / "source").mkdir()
+
+    # Preserve the exact source files used for this run.
+    # Snapshot the actual executing training script rather than assuming
+    # it is named train_agent_a.py.
+    shutil.copy2(
+        Path(__file__).resolve(),
+        run / "source" / "train_agent_a.py",
+    )
+
+    for name in (
+        "agent_a_config.py",
+        "agent_a_env.py",
+        "evaluate_agent.py",
+        "smooth_reward.py",
+    ):
+        shutil.copy2(
+            ROOT / name,
+            run / "source" / name,
+        )
+
+    # ------------------------------------------------------------------
+    # RECORD GIT STATE
+    # ------------------------------------------------------------------
+    try:
+        commit = subprocess.check_output(
+            [
+                "git",
+                "-C",
+                str(ROOT),
+                "rev-parse",
+                "HEAD",
+            ],
+            text=True,
+        ).strip()
+
+        status = subprocess.check_output(
+            [
+                "git",
+                "-C",
+                str(ROOT),
+                "status",
+                "--short",
+            ],
+            text=True,
+        )
+
+    except (OSError, subprocess.CalledProcessError):
+        commit = None
+        status = (
+            "Git unavailable; source snapshot preserved."
+        )
+
+    # ------------------------------------------------------------------
+    # RUN METADATA
+    # ------------------------------------------------------------------
+    metadata = {
+        "kind": "development_pilot",
+        "env_overrides": env_overrides,
+        "splits": effective_splits,
+        "ppo": ppo_config,
+        "seed": args.seed,
+        "requested_steps": args.steps,
+        "device": "cpu",
+        "versions": versions(),
+        "git_commit": commit,
+        "git_status": status,
+        "normalization": (
+            "No VecNormalize; simulator-provided observations."
+        ),
+        "traffic_risk_reward": {
+            "enabled": args.traffic_risk_weight > 0.0,
+            "weight": args.traffic_risk_weight,
+            "horizon_seconds": args.traffic_risk_horizon_s,
+            "distance_threshold_m": args.traffic_risk_distance_m,
+            "source": (
+                "Exact policy-visible pre-action nearby-vehicle "
+                "position/velocity slots only; no privileged simulator "
+                "ground truth and no observation change."
+            ),
+            "aggregation": "maximum risk across visible nearby-vehicle slots",
+            "model": "constant-relative-velocity closest approach",
+        },
+        "smooth_driving_reward": {
+            "enabled": (
+                args.smooth_lane_weight > 0.0
+                or args.smooth_heading_weight > 0.0
+            ),
+            "lane_weight": args.smooth_lane_weight,
+            "heading_weight": args.smooth_heading_weight,
+            "heading_scale_deg": args.smooth_heading_scale_deg,
+            "source": (
+                "Training-time simulator navigation/reference-lane "
+                "geometry. Reward-only shaping; no observation change."
+            ),
+            "lane_model": (
+                "clip(abs(reference_lateral) / "
+                "(lane_width / 2), 0, 1)^2"
+            ),
+            "heading_model": (
+                "clip(abs(reference_heading_error) / "
+                "heading_scale, 0, 1)^2"
+            ),
+        },
+        "status": "initializing",
+    }
+
+    write_json(
+        run / "run.json",
+        metadata,
+    )
+
+    # ------------------------------------------------------------------
+    # CREATE REPRODUCIBLE TRAINING ENVIRONMENT
+    # ------------------------------------------------------------------
+    env = ReproducibleMetaDriveEnv(
+        environment_config(
+            "train",
+            base=env_overrides,
+            splits=effective_splits,
+        ),
+        training_seed=args.seed,
+        traffic_risk_weight=args.traffic_risk_weight,
+        traffic_risk_horizon_s=args.traffic_risk_horizon_s,
+        traffic_risk_distance_m=args.traffic_risk_distance_m,
+        smooth_lane_weight=args.smooth_lane_weight,
+        smooth_heading_weight=args.smooth_heading_weight,
+        smooth_heading_scale_deg=args.smooth_heading_scale_deg,
+    )
+
+    model = None
+    start = time.perf_counter()
+
+    try:
+        # ------------------------------------------------------------------
+        # VALIDATE AND RECORD ENVIRONMENT
+        # ------------------------------------------------------------------
+        validate_spaces(env)
+
+        write_json(
+            run / "effective_env_config.json",
+            dict(env.config),
+        )
+
+        env = Monitor(
+            env,
+            filename=str(run / "train.monitor.csv"),
+        )
+
+        # ------------------------------------------------------------------
+        # CREATE PPO MODEL
+        # ------------------------------------------------------------------
+        model = PPO(
+            "MlpPolicy",
+            env,
+            device="cpu",
+            verbose=1,
+            seed=args.seed,
+            **ppo_config,
+        )
+
+        model.set_logger(
+            configure(
+                str(run / "logs"),
+                ["stdout", "csv"],
+            )
+        )
+
+        # Save initial untrained policy.
+        model.save(
+            str(checkpoints / "untrained")
+        )
+
+        metadata["status"] = "training"
+
+        write_json(
+            run / "run.json",
+            metadata,
+        )
+
+        # ------------------------------------------------------------------
+        # TRAINING
+        # ------------------------------------------------------------------
+        risk_text = (
+            "traffic-risk reward OFF"
+            if args.traffic_risk_weight <= 0.0
+            else (
+                "traffic-risk reward ON "
+                f"(weight={args.traffic_risk_weight:g}, "
+                f"horizon={args.traffic_risk_horizon_s:g}s, "
+                f"distance={args.traffic_risk_distance_m:g}m)"
+            )
+        )
+
+        smooth_text = (
+            "smooth reward OFF"
+            if (
+                args.smooth_lane_weight <= 0.0
+                and args.smooth_heading_weight <= 0.0
+            )
+            else (
+                "smooth reward ON "
+                f"(lane={args.smooth_lane_weight:g}, "
+                f"heading={args.smooth_heading_weight:g}, "
+                f"heading_scale={args.smooth_heading_scale_deg:g}deg)"
+            )
+        )
+
+        print(
+            f"\nTraining {args.run}: "
+            f"{args.steps:,} requested steps; CPU; no dropout; "
+            f"{risk_text}; {smooth_text}.",
+            flush=True,
+        )
+
+        callback = CheckpointCallback(
+            save_freq=20_480,
+            save_path=str(checkpoints),
+            name_prefix="agent_a",
+        )
+
+        model.learn(
+            total_timesteps=args.steps,
+            callback=callback,
+            log_interval=5,
+        )
+
+        # Save final policy after the final PPO optimization.
+        model.save(
+            str(checkpoints / "final")
+        )
+
+        metadata["status"] = "complete"
+
+    # ------------------------------------------------------------------
+    # INTERRUPTED RUN
+    # ------------------------------------------------------------------
+    except KeyboardInterrupt:
+        metadata["status"] = "interrupted"
+
+        if model is not None:
+            model.save(
+                str(checkpoints / "interrupted")
+            )
+
+        print(
+            "\nInterrupted checkpoint saved where "
+            "model initialization succeeded.",
+            flush=True,
+        )
+
+    # ------------------------------------------------------------------
+    # FAILED RUN
+    # ------------------------------------------------------------------
+    except Exception as error:
+        metadata.update(
+            status="failed",
+            error=repr(error),
+        )
+
+        raise
+
+    # ------------------------------------------------------------------
+    # FINALIZE RUN METADATA
+    # ------------------------------------------------------------------
+    finally:
+        metadata["elapsed_seconds"] = (
+            time.perf_counter() - start
+        )
+
+        metadata["actual_steps"] = (
+            int(model.num_timesteps)
+            if model is not None
+            else 0
+        )
+
+        metadata["overall_steps_per_second"] = (
+            metadata["actual_steps"]
+            / max(
+                metadata["elapsed_seconds"],
+                1e-9,
+            )
+        )
+
+        write_json(
+            run / "run.json",
+            metadata,
+        )
+
+        env.close()
+
+    # ------------------------------------------------------------------
+    # FINAL STATUS
+    # ------------------------------------------------------------------
+    print(
+        f"\nStatus: {metadata['status']} | "
+        f"Actual steps: "
+        f"{metadata['actual_steps']:,} | "
+        f"Elapsed: "
+        f"{metadata['elapsed_seconds']:.1f}s",
+        flush=True,
+    )
+
+    print(
+        f"Run saved: {run}",
+        flush=True,
+    )
+
+    if metadata["status"] != "complete":
+        raise SystemExit(130)
+
+
+if __name__ == "__main__":
+    main()

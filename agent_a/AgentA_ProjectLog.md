@@ -2145,3 +2145,519 @@ Each run uses:
 If the 40 km/h operating point is limiting learning as well as evaluation performance, then the 30 km/h models should outperform their matched 40 km/h training seeds.
 
 The 30 km/h configuration will only replace the current baseline if the improvement is reasonably consistent across multiple training seeds.
+
+# Agent A 30 km/h Training-Speed Experiment — September 15, 2026
+
+Following the failure-analysis study, a frozen-policy diagnostic showed that
+reducing the evaluation-time maximum vehicle speed from 40 km/h to 30 km/h
+improved the best reproducible Agent A from 50% to 66% destination success
+without changing the trained policy weights.
+
+This provided causal evidence that excessive operating speed contributed to
+Agent A's failures, but it did not establish whether an agent actually trained
+under the 30 km/h constraint would learn a stronger policy.
+
+A controlled retraining experiment was therefore performed.
+
+## Experimental Design
+
+The only intended environment change was:
+
+- Maximum vehicle speed: `40 km/h -> 30 km/h`
+
+Eight independent reproducible PPO training runs were completed using training
+seeds 0–7.
+
+All other major settings remained at the established Agent A baseline:
+
+- Training scenarios: seeds 0–499
+- Validation scenarios: seeds 1000–1049
+- 2,000,000 requested training steps
+- Learning rate: `3e-4`
+- `n_steps = 20,480`
+- Batch size: `256`
+- `n_epochs = 10`
+- `gamma = 0.99`
+- `gae_lambda = 0.95`
+- Clip range: `0.2`
+- Actor network: `64 x 64`
+- Critic network: `64 x 64`
+- `success_reward = 100`
+- `speed_reward = 0.1`
+- gSDE disabled
+- Same deterministic training-scenario mechanism
+
+Each 30 km/h policy was evaluated on the full 50-scenario validation set.
+
+## Matched 40 km/h vs 30 km/h Results
+
+| Training Seed | 40 km/h Success | 30 km/h Success | Success Change | 40 km/h Route | 30 km/h Route |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 46% | 46% | 0 pp | 75.12% | 78.81% |
+| 1 | 50% | 42% | -8 pp | 79.48% | 76.64% |
+| 2 | 20% | 46% | +26 pp | 64.76% | 78.08% |
+| 3 | 30% | 50% | +20 pp | 67.29% | 78.26% |
+| 4 | 42% | 54% | +12 pp | 73.97% | 78.11% |
+| 5 | 24% | 50% | +26 pp | 65.78% | 79.88% |
+| 6 | 20% | 50% | +30 pp | 59.00% | 77.36% |
+| 7 | 18% | 48% | +30 pp | 59.18% | 80.50% |
+
+Aggregate results across the eight training seeds:
+
+| Metric | 40 km/h | 30 km/h | Change |
+|---|---:|---:|---:|
+| Mean destination success | 31.25% | **48.25%** | **+17.0 pp** |
+| Mean route completion | 68.07% | **78.46%** | **+10.38 pp** |
+| Mean vehicle collision rate | 40.50% | **32.50%** | **-8.0 pp** |
+| Mean off-road rate | 28.75% | **19.25%** | **-9.50 pp** |
+
+The improvement was not caused by a single unusually strong training seed.
+
+For destination success:
+
+- 6 of 8 matched training seeds improved
+- 1 seed tied
+- 1 seed regressed
+
+The range of destination-success results also narrowed substantially:
+
+- 40 km/h: 18% to 50%
+- 30 km/h: 42% to 54%
+
+This indicates that the 30 km/h training condition not only increased average
+validation performance but also substantially reduced sensitivity to PPO
+training seed.
+
+## Interpretation
+
+The earlier frozen-policy speed-cap experiment established that excessive
+operating speed causally contributed to failures of the existing 40 km/h
+policy.
+
+The new retraining experiment provides stronger evidence: training under the
+30 km/h operating constraint itself produces substantially better and more
+consistent policies across independently trained PPO seeds.
+
+The effect is not universal at the individual-seed level. Training seed 1
+decreased from 50% to 42% success, and individual collision/off-road failure
+rates sometimes moved in opposite directions. Therefore the result should not
+be interpreted as "30 km/h improves every training trajectory."
+
+The supported conclusion is:
+
+> Reducing Agent A's maximum training speed from 40 km/h to 30 km/h
+> substantially improves average held-out validation performance and reduces
+> training-seed sensitivity under the current reproducible PPO protocol.
+
+## Decision
+
+Adopt `max_speed_km_h = 30` as the current Agent A operating/training
+configuration.
+
+Generic PPO hyperparameter tuning will now pause.
+
+The next Agent A phase will investigate the remaining failure mechanisms,
+particularly traffic-interaction and LiDAR/nearby-vehicle representation.
+
+The immediate question is whether vehicles involved in Agent A's remaining
+collisions are:
+
+1. not visible to the policy early enough,
+2. spatially visible in LiDAR but absent from the four rich nearby-vehicle
+   observation slots,
+3. represented with adequate position/velocity information but poorly encoded
+   for collision-risk reasoning,
+4. or clearly represented while Agent A nevertheless makes an incorrect
+   throttle/braking decision.
+
+This will be investigated before changing Agent A's observation space or
+launching further training experiments.
+
+# Agent A Traffic-Interaction Diagnosis and Environment Correction — September 15–16, 2026
+
+## Longitudinal-Control Finding
+
+Detailed action analysis of the eight 30 km/h Agent A models showed that the improved performance did not correspond to sophisticated speed control.
+
+Across the eight validation runs, approximately 99.1% of longitudinal actions were full throttle and no braking actions were observed.
+
+The behavior was systematic across training seeds rather than isolated to one policy.
+
+This contrasts with earlier 40 km/h policies, which were capable of learning reduced throttle and braking.
+
+Conclusion:
+
+> The 30 km/h speed limit improves driving performance, but the learned policy largely exploits the physical speed cap and does not learn meaningful longitudinal traffic control.
+
+## Collision-Vehicle Observation Diagnosis
+
+Failure Analysis was extended to decode the four nearby-vehicle observation slots and trace the exact vehicle ultimately involved in each collision.
+
+For the seed-4 30 km/h model:
+
+- 14 validation episodes ended in vehicle collision.
+- The final 3 seconds before each collision contained 420 total policy decisions.
+- The exact vehicle eventually struck was present in Agent A's explicit nearby-vehicle observation on all 420/420 decisions.
+- The decoded relative position and relative velocity values matched simulator ground truth to numerical precision.
+- Agent A used full throttle on all 420 decisions.
+- Agent A used braking on 0/420 decisions.
+
+Conclusion:
+
+> The dominant collision problem is not that the dangerous vehicle is hidden from Agent A. The necessary nearby-vehicle position and relative-velocity information is already present, but PPO is not learning an appropriate longitudinal response.
+
+## CPA Traffic-Risk Reward
+
+A dense Closest Point of Approach (CPA) reward was added using only information already available in Agent A's observation.
+
+Initial configuration:
+
+- CPA horizon: 3.0 s
+- CPA distance threshold: 4.0 m
+- Risk weight: 0.5
+- Observation space unchanged
+- PPO architecture unchanged
+- Maximum speed: 30 km/h
+
+Four 2M-step models were trained using seeds 0–3.
+
+Aggregate validation performance:
+
+| Metric | Clean 30 km/h | CPA weight 0.5 |
+|---|---:|---:|
+| Mean success | 46.0% | 49.0% |
+| Collision rate | 37.0% | 35.5% |
+| Off-road rate | 17.0% | 15.5% |
+| Mean route completion | 77.95% | 79.03% |
+
+The scoreboard improved slightly, but the intended mechanism did not.
+
+Across the four CPA models:
+
+- Full throttle remained approximately 97–99%.
+- No braking actions were observed.
+- The CPA reward therefore did not yet teach meaningful longitudinal risk response.
+
+A stronger `weight = 1.0` pilot was then trained for 500k requested steps using seed 4.
+
+Its throttle probe showed:
+
+- Full throttle: 99.72%
+- Reduced positive throttle: 0.28%
+- Braking: 0.00%
+
+This pilot also failed to produce meaningful braking by 500k steps.
+
+## MetaDrive Continuous-Line Termination Bug
+
+While reviewing off-road failures visually, several episodes terminated when the vehicle crossed a perpendicular solid-white road marking even though it still appeared to be driving on valid pavement.
+
+The behavior was reproduced with MetaDrive's built-in expert.
+
+For validation seed 1016, the expert terminated with:
+
+- `on_lane = True`
+- `on_white_continuous_line = True`
+- `out_of_road = True`
+- no sidewalk or vehicle collision
+
+The saved effective environment configuration confirmed:
+
+`on_continuous_line_done = true`
+
+Therefore MetaDrive was classifying contact with the solid white line as `out_of_road` even while the vehicle remained on its lane.
+
+Similar suspicious behavior was observed on multiple validation scenarios.
+
+## Environment Correction and Follow-Up Debugging
+
+The first attempted correction was:
+
+`on_continuous_line_done = False`
+
+while retaining:
+
+`out_of_road_done = True`
+
+A direct verification on validation seed 1016 showed that this prevented the built-in MetaDrive expert from terminating when crossing the problematic perpendicular white line while still remaining on-lane.
+
+However, additional visual inspection exposed an important side effect.
+
+On validation seed 1004, Agent A visibly contacted the sidewalk but did not terminate. Diagnostic logging showed:
+
+- `on_lane = True`
+- `crash_sidewalk = True`
+- `out_of_road = False`
+
+Inspection of MetaDrive 0.4.3 showed that sidewalk and continuous-line behavior were coupled inside the original out-of-road logic. Therefore simply disabling `on_continuous_line_done` was too permissive.
+
+A project-specific environment class, `AgentAMetaDriveEnv`, was created to separate these cases.
+
+Further validation showed that yellow continuous-line violations should also remain terminal. Yellow-line contact was not part of the original false-positive problem; the problematic markings were perpendicular white continuous lines.
+
+The final project-specific out-of-road rule is therefore:
+
+- Continuous white-line contact alone: allowed
+- Continuous yellow-line contact: terminal
+- Sidewalk collision: terminal
+- `on_lane = False`: terminal
+- Existing out-of-route and broken-line behavior: preserved according to configuration
+
+The observation space, PPO architecture, and policy-visible information remain unchanged.
+
+This correction changes only the simulator termination definition and is applied consistently to Agent A training, evaluation, diagnosis, and visual playback.
+
+## Corrected-Environment 500k Development Experiment
+
+Before retraining the full Agent A baseline, two matched 500k-step seed-4 development runs were completed:
+
+- Clean PPO
+- PPO with CPA risk reward, weight 1.0
+
+Both used the same 30 km/h speed limit, PPO configuration, training seed, and scenario population.
+
+Validation results were:
+
+| Metric | Clean 500k | CPA weight 1.0 500k |
+|---|---:|---:|
+| Success rate | 50% | 62% |
+| Vehicle collision rate | 48% | 36% |
+| Off-road rate | 2% | 2% |
+| Mean route completion | 84.09% | 85.85% |
+
+Throttle analysis showed:
+
+Clean:
+- Full throttle: 99.52%
+- Reduced positive throttle: 0.48%
+- Braking: 0%
+
+CPA weight 1.0:
+- Full throttle: 95.04%
+- Reduced positive throttle: 4.96%
+- Braking: 0%
+
+Unlike the earlier CPA experiments, the stronger reward produced some reduction in throttle use, but still no actual braking behavior.
+
+These runs remain development-only because the environment definition was refined further afterward to preserve sidewalk and yellow-line termination.
+
+CPA tuning was therefore paused until a clean baseline could be retrained under the final environment definition.
+
+## Final White-Line-Corrected Clean Baseline
+
+Four new clean PPO models were trained for approximately 2M steps using independent training seeds 0–3:
+
+- `a_whitefix_clean_2m_s0`
+- `a_whitefix_clean_2m_s1`
+- `a_whitefix_clean_2m_s2`
+- `a_whitefix_clean_2m_s3`
+
+All runs used:
+
+- Maximum speed: 30 km/h
+- Same PPO architecture and hyperparameters
+- Same observation space
+- No observation dropout
+- No CPA risk reward
+- Final `AgentAMetaDriveEnv` termination logic
+
+Each model was evaluated on the same 50 validation scenarios, seeds 1000–1049.
+
+Results:
+
+| Training seed | Success | Vehicle collision | Off-road | Mean route completion |
+|---|---:|---:|---:|---:|
+| 0 | 58% | 26% | 16% | 85.99% |
+| 1 | 58% | 36% | 6% | 85.26% |
+| 2 | 58% | 42% | 0% | 84.78% |
+| 3 | 54% | 42% | 4% | 82.37% |
+| **Mean** | **57.0%** | **36.5%** | **6.5%** | **84.60%** |
+
+For comparison, the previous pre-fix 30 km/h models using the same training seeds 0–3 averaged:
+
+- Success: 46.0%
+- Vehicle collision: 37.0%
+- Off-road: 17.0%
+- Mean route completion: 77.95%
+
+The largest change after correcting the environment was the reduction in off-road termination:
+
+`17.0% -> 6.5%`
+
+while vehicle-collision rate remained approximately unchanged:
+
+`37.0% -> 36.5%`
+
+This indicates that the previous continuous-line termination behavior materially depressed Agent A's measured performance, while vehicle interaction remains a major remaining failure mode.
+
+## Visual Validation of Final Environment
+
+The visual playback tool was updated to:
+
+- use `AgentAMetaDriveEnv`
+- replay preceding validation scenarios before the target seed
+- reproduce the same sequential simulator history used by the official evaluator
+
+Several scored episodes were replayed and compared against their saved evaluation results.
+
+Examples:
+
+### Seed 1001, training seed 1
+
+Official and replayed result:
+
+- Success: True
+- Vehicle collision: False
+- Off-road: False
+- Route completion: 98.3%
+- Reward: 311.28
+
+The episode visually completed the route successfully.
+
+### Seed 1003, training seed 1
+
+Official and replayed result:
+
+- Success: False
+- Vehicle collision: True
+- Off-road: False
+- Route completion: 62.2%
+- Reward: 107.19
+
+The episode visibly ended in a vehicle collision.
+
+### Seed 1005, training seed 0
+
+Official and replayed result:
+
+- Success: False
+- Vehicle collision: False
+- Off-road: True
+- Yellow continuous line: True
+- White continuous line: False
+- `on_lane = True`
+- Route completion: 51.0%
+
+This confirms that a detected yellow-line violation remains terminal under the final environment rule.
+
+The original perpendicular white-line false termination issue is therefore considered resolved.
+
+Agent A still exhibits imperfect lane discipline and poor traffic-following behavior in some scenarios, but these are policy-quality problems rather than the original simulator termination bug.
+
+## Current Status
+
+The final clean Agent A environment definition is now stable.
+
+The next major decisions are:
+
+- determine whether to extend the final clean baseline from four training seeds to eight,
+- perform additional Agent A diagnostics if needed,
+- and only then decide whether to resume CPA reward development.
+
+The reserved final test split, seeds 2000–2099, remains untouched.
+
+---
+
+# Agent A Final Baseline Freeze and Independent Reproducibility Verification — September 27–28, 2026
+
+## Final Clean PPO Configuration
+
+Agent A development is complete for the controlled Agent A/B/C comparison. The selected baseline is standard feed-forward PPO trained from random initialization in MetaDrive 0.4.3, using the corrected `AgentAMetaDriveEnv` termination logic.
+
+The final environment and training protocol are:
+
+- Training scenarios: `0–499` (500 scenarios)
+- Validation scenarios: `1000–1049` (50 scenarios per trained policy)
+- Reserved final test scenarios: `2000–2099` (not used for baseline development or the reproducibility checks below)
+- Independent PPO training seeds: `0–4`
+- Maximum vehicle speed: `30 km/h`
+- `map=3`, `traffic_density=0.10`, `horizon=1000`, `decision_repeat=5`
+- Standard policy-visible observation space: `(275,)`; continuous action space: `(2,)`
+- No observation dropout or observation noise; no CPA, TTC, or smooth-driving reward shaping
+- Existing MetaDrive reward terms retained, including `driving_reward=1.0`, `speed_reward=0.1`, and `success_reward=100`
+- Corrected road termination: continuous-white-line contact alone is allowed; yellow continuous-line contact, sidewalk collision, and genuine departure from the lane remain terminal
+- PPO: learning rate `3e-4`, `n_steps=20,480`, `batch_size=256`, `n_epochs=10`, `gamma=0.99`, `gae_lambda=0.95`, `clip_range=0.2`, actor and critic networks `64×64`
+- Requested training budget: `2,000,000` steps; actual final budget: `2,007,040` steps per policy
+- CPU training; simulator-provided observations without `VecNormalize`
+
+The configuration file retains a development default of `40 km/h`, so the final training runs explicitly passed `--max-speed-kmh 30`. The effective configuration saved with each frozen run records the correct `30 km/h` setting.
+
+## Final Five-Seed Validation Results
+
+Five original white-line-corrected clean PPO runs, `a_whitefix_clean_2m_s0` through `a_whitefix_clean_2m_s4`, were evaluated using deterministic actions on the same 50 validation scenarios (`1000–1049`).
+
+| Training seed | Destination success | Vehicle collision | Any collision | Off-road | Mean route completion | Mean episode reward |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 58% | 26% | 36% | 16% | 85.99% | 289.27 |
+| 1 | 58% | 36% | 42% | 6% | 85.26% | 295.37 |
+| 2 | 58% | 42% | 42% | 0% | 84.78% | 296.92 |
+| 3 | 54% | 42% | 44% | 4% | 82.37% | 294.13 |
+| 4 | **68%** | **26%** | **30%** | 6% | **87.59%** | **324.68** |
+| **Five-seed mean** | **59.2%** | **34.4%** | **38.8%** | **6.4%** | **85.20%** | **300.07** |
+
+Training seed 4 is retained as the *representative checkpoint* for demonstrations and individual-episode inspection. The research baseline is the complete five-seed result, not seed 4 alone; subsequent controlled comparisons should report the matched multi-seed results.
+
+## Frozen Agent A Package
+
+The original baseline was preserved under:
+
+`frozen/agent_a_v1/`
+
+The freeze contains:
+
+- `runs/a_whitefix_clean_2m_s0` through `runs/a_whitefix_clean_2m_s4`, each with its original `final.zip`, `run.json`, effective environment configuration, and source snapshot;
+- `representative/agent_a_seed4_final.zip` and its run metadata;
+- `model_sha256.txt` recording the original frozen checkpoint hashes; and
+- `repeat_verify_20260927_204422.txt`, documenting repeat evaluation of the existing original checkpoints.
+
+The repeat evaluation reproduced the original validation results, but **was not** a fresh training reproducibility test.
+
+The historical source snapshots show that original seeds 0–3 used an earlier clean trainer, whereas seed 4 used a later trainer containing optional CPA, TTC, and smooth-driving support. These optional shaping terms were disabled for the final clean baseline. The frozen originals were retained rather than replaced with subsequently retrained models.
+
+## Independent From-Scratch Reproducibility Study
+
+On September 27–28, five new runs were independently trained from random initialization using new names:
+
+`a_whitefix_clean_2m_repro_v2_s0` through `a_whitefix_clean_2m_repro_v2_s4`
+
+All five completed `2,007,040` environment steps with separate output directories, final model checkpoints, and no errors. The new runs used the same recorded environment, PPO settings, software versions, and training seeds as the original baseline. They used the later trainer source with all optional reward shaping disabled.
+
+Final policies were compared against the corresponding frozen originals **tensor by tensor**, rather than relying only on ZIP-file hashes or validation percentages:
+
+| Training seed | First fresh retraining versus frozen original | Fresh 50-scenario validation |
+|---:|---|---|
+| 0 | Exact match: 0/13 policy tensors different | All reported metrics matched |
+| 1 | Exact match: 0/13 policy tensors different | All reported metrics matched |
+| 2 | Different: 13/13 policy tensors different | 54% success versus original 58% |
+| 3 | Exact match: 0/13 policy tensors different | All reported metrics matched |
+| 4 | Exact match: 0/13 policy tensors different | All reported metrics matched |
+
+The fresh seed-2 model differed in several other validation metrics, including mean route completion (`82.47%` versus original `84.78%`) and mean episode reward (`268.04` versus original `296.92`). This established a **training** discrepancy, not merely a repeat-evaluation discrepancy.
+
+### Seed-2 Divergence Investigation
+
+The original and fresh seed-2 runs had matching saved environment settings, PPO settings, and recorded package versions. Their untrained policies and checkpoints at `20,480`, `40,960`, `204,800`, `409,600`, and `1,024,000` steps were identical. A sweep of the later checkpoints established:
+
+- Last matching saved policy checkpoint: `1,433,600` steps
+- First different saved policy checkpoint: `1,454,080` steps
+- Optimizer states at `1,433,600`: exactly identical, with 690 recorded PPO updates in both models
+- First different recorded training episode: episode 4,156; both episodes lasted 415 steps, but their logged rewards differed slightly (`238.251378` original versus `238.251488` fresh)
+
+The first observed episode-level difference was therefore very small and occurred before the first differing saved policy checkpoint. The data do not establish its underlying cause.
+
+To separate effects of the later trainer source from other intermittent variation, **two additional seed-2 runs** were trained sequentially using the exact original seed-2 archived trainer, staged under a separate filename. Their result folders were:
+
+- `a_whitefix_original_s2_repro_r1` — final policy differed from the frozen seed-2 model in all 13 policy tensors.
+- `a_whitefix_original_s2_repro_r2` — final policy matched the frozen seed-2 model exactly in all 13 policy tensors.
+
+The matching second attempt was independently evaluated on validation scenarios `1000–1049` and reproduced the original seed-2 results: **58% destination success, 42% vehicle collisions, 42% any collisions, 0% off-road, 84.780449% mean route completion, and 296.924115 mean episode reward**.
+
+Because one run using the *original* trainer diverged while another matched exactly, the newer trainer is **not necessary** for the observed discrepancy. Intermittent simulator or numerical nondeterminism is a plausible explanation, but the root cause has not been established. The earlier statement in this log that training reproducibility was fully fixed should therefore be read with this qualification: controlling the training-scenario RNG eliminated the original uncontrolled-scenario problem, but occasional late-training divergence was subsequently observed.
+
+## Final Freeze Decision
+
+**Agent A remains frozen and unchanged.** All five original frozen policies have now been reproduced bit-for-bit in at least one independent from-scratch training attempt. Repeat training is **not guaranteed** to match on every attempt, as demonstrated by the intermittent seed-2 divergence.
+
+The frozen five-seed baseline remains **59.2% mean destination success**, and the representative original seed-4 checkpoint remains unchanged. No development result, fresh retraining, or investigation checkpoint replaces any original frozen model. The reserved final test scenarios (`2000–2099`) remain untouched.
+
+Agent A development stops here for the planned comparison. Agent B should be developed separately, train independently from random initialization, and retain the same clean environment, PPO configuration, reward, training budget, and controlled scenario protocol; intermittent observation dropout during training is the intended experimental difference.

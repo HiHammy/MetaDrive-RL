@@ -30,20 +30,25 @@ def main():
         # CPU/CUDA wheel suffixes may differ across operating systems.
         if current['packages'][package].split('+')[0] != saved.split('+')[0]:
             raise RuntimeError(f'{package} version mismatch: saved {saved}, current {current["packages"][package]}')
-    from metadrive import MetaDriveEnv
+    #from metadrive import MetaDriveEnv
+    from agent_a_env import AgentAMetaDriveEnv
     from stable_baselines3 import PPO
     config = environment_config('validation', metadata['env_overrides'], metadata['splits'])
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
     output = run / 'evaluation' / f'{args.checkpoint}_{stamp}'
     output.mkdir(parents=True, exist_ok=False)
+    #shutil.copy2(ROOT / 'evaluate_agent.py', output / 'evaluate_agent.py')
+    #shutil.copy2(ROOT / 'agent_a_config.py', output / 'agent_a_config.py')
     shutil.copy2(ROOT / 'evaluate_agent.py', output / 'evaluate_agent.py')
     shutil.copy2(ROOT / 'agent_a_config.py', output / 'agent_a_config.py')
+    shutil.copy2(ROOT / 'agent_a_env.py', output / 'agent_a_env.py')
     write_json(output / 'evaluation.json', {
         'checkpoint': str(checkpoint), 'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
         'scenario_seeds': list(range(start_seed, start_seed + args.episodes)),
         'deterministic': True, 'device': 'cpu', 'versions': current,
         'env_config': config, 'split': 'validation', 'status': 'started'})
-    env = MetaDriveEnv(config)
+    #env = MetaDriveEnv(config)
+    env = AgentAMetaDriveEnv(config)
     rows = []
     try:
         validate_spaces(env)

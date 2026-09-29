@@ -7,9 +7,11 @@ import subprocess
 import time
 from pathlib import Path
 
-import numpy as np
-from metadrive import MetaDriveEnv
 
+import numpy as np
+#from metadrive import MetaDriveEnv
+from agent_a_env import AgentAMetaDriveEnv
+from smooth_reward import smooth_reward_components
 from agent_a_config import (
     ROOT,
     SPLITS,
@@ -23,9 +25,55 @@ from agent_a_config import (
 )
 
 
-class ReproducibleMetaDriveEnv(MetaDriveEnv):
-    def __init__(self, config, training_seed):
+#class ReproducibleMetaDriveEnv(MetaDriveEnv):
+class ReproducibleMetaDriveEnv(AgentAMetaDriveEnv):
+    """
+    MetaDrive environment with deterministic training-scenario sampling.
+
+    Optional traffic-risk reward shaping is computed ONLY from the exact
+    policy-visible pre-action observation. It does not add observations,
+    use object IDs, or use simulator ground truth that the policy cannot see.
+
+    Optional smooth-driving reward shaping uses training-time simulator
+    navigation/reference-lane geometry. It changes only the reward and does
+    not add information to the policy observation.
+    """
+
+    STATE_NAV_FEATURES = 19
+    VEHICLE_FEATURES_PER_SLOT = 4
+
+    def __init__(
+        self,
+        config,
+        training_seed,
+        traffic_risk_weight=0.0,
+        traffic_risk_horizon_s=3.0,
+        traffic_risk_distance_m=5.0,
+        ttc_risk_weight=0.0,
+        ttc_risk_horizon_s=3.0,
+        ttc_collision_radius_m=3.0,
+        smooth_lane_weight=0.0,
+        smooth_heading_weight=0.0,
+        smooth_heading_scale_deg=15.0,
+    ):
         self._training_scenario_rng = np.random.RandomState(training_seed)
+
+        self._traffic_risk_weight = float(traffic_risk_weight)
+        self._traffic_risk_horizon_s = float(traffic_risk_horizon_s)
+        self._traffic_risk_distance_m = float(traffic_risk_distance_m)
+
+        self._ttc_risk_weight = float(ttc_risk_weight)
+        self._ttc_risk_horizon_s = float(ttc_risk_horizon_s)
+        self._ttc_collision_radius_m = float(ttc_collision_radius_m)
+
+        self._smooth_lane_weight = float(smooth_lane_weight)
+        self._smooth_heading_weight = float(smooth_heading_weight)
+        self._smooth_heading_scale_deg = float(smooth_heading_scale_deg)
+
+        self._last_policy_observation = None
+        self._last_traffic_risk = 0.0
+        self._last_ttc_risk = 0.0
+
         super().__init__(config)
 
     def reset(self, seed=None):
@@ -36,7 +84,436 @@ class ReproducibleMetaDriveEnv(MetaDriveEnv):
                     self.start_index + self.num_scenarios,
                 )
             )
-        return super().reset(seed=seed)
+
+        observation, info = super().reset(seed=seed)
+
+        self._last_policy_observation = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).copy()
+
+        self._last_traffic_risk = self._traffic_risk_from_observation(
+            self._last_policy_observation
+        )
+        self._last_ttc_risk = self._ttc_risk_from_observation(
+            self._last_policy_observation
+        )
+
+        return observation, info
+
+    def _traffic_risk_from_observation(self, observation):
+        """
+        Return a scalar risk in [0, 1] using only the four policy-visible
+        nearby-vehicle entries.
+
+        Each nearby-vehicle slot contains:
+            [relative_forward_position,
+             relative_lateral_position,
+             relative_forward_velocity,
+             relative_lateral_velocity]
+
+        MetaDrive normalizes both position and velocity to [0, 1].
+        We decode those values using the same lidar distance and agent
+        max-speed scales that MetaDrive uses.
+
+        For each present vehicle, assume constant relative velocity and
+        compute the predicted time and distance of closest approach (CPA).
+        Risk is nonzero only when:
+          - closest approach is in the future,
+          - it occurs within traffic_risk_horizon_s,
+          - the predicted center-to-center distance is below
+            traffic_risk_distance_m.
+
+        The maximum risk across the visible vehicle slots is used so the
+        shaping term does not grow simply because traffic density is higher.
+        """
+        if self._traffic_risk_weight <= 0.0:
+            return 0.0
+
+        obs = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).reshape(-1)
+
+        vehicle = self.agent
+
+        num_others = int(
+            vehicle.config["lidar"]["num_others"]
+        )
+        num_lasers = int(
+            vehicle.config["lidar"]["num_lasers"]
+        )
+        lidar_distance_m = float(
+            vehicle.config["lidar"]["distance"]
+        )
+        max_speed_kmh = float(
+            vehicle.max_speed_km_h
+        )
+
+        expected_size = (
+            self.STATE_NAV_FEATURES
+            + num_others * self.VEHICLE_FEATURES_PER_SLOT
+            + num_lasers
+        )
+
+        if obs.size != expected_size:
+            raise RuntimeError(
+                "Traffic-risk reward expected observation size "
+                f"{expected_size}, got {obs.size}. "
+                "Refusing to guess a different observation layout."
+            )
+
+        risk = 0.0
+
+        start = self.STATE_NAV_FEATURES
+
+        for slot_index in range(num_others):
+            slot_start = (
+                start
+                + slot_index * self.VEHICLE_FEATURES_PER_SLOT
+            )
+            slot = obs[
+                slot_start:
+                slot_start + self.VEHICLE_FEATURES_PER_SLOT
+            ]
+
+            # MetaDrive zero-pads unused nearby-vehicle slots.
+            if np.all(slot == 0.0):
+                continue
+
+            position_m = (
+                (2.0 * slot[:2] - 1.0)
+                * lidar_distance_m
+            )
+
+            relative_velocity_mps = (
+                (2.0 * slot[2:] - 1.0)
+                * max_speed_kmh
+                / 3.6
+            )
+
+            # Ignore vehicles whose centers are already clearly behind the
+            # ego vehicle. This first experiment targets forward/crossing
+            # collision risk rather than rear-approach behavior.
+            if position_m[0] < 0.0:
+                continue
+
+            velocity_sq = float(
+                np.dot(
+                    relative_velocity_mps,
+                    relative_velocity_mps,
+                )
+            )
+
+            if velocity_sq <= 1e-12:
+                continue
+
+            time_to_cpa_s = float(
+                -np.dot(
+                    position_m,
+                    relative_velocity_mps,
+                )
+                / velocity_sq
+            )
+
+            if (
+                time_to_cpa_s <= 0.0
+                or time_to_cpa_s
+                > self._traffic_risk_horizon_s
+            ):
+                continue
+
+            cpa_position_m = (
+                position_m
+                + relative_velocity_mps * time_to_cpa_s
+            )
+
+            cpa_distance_m = float(
+                np.linalg.norm(cpa_position_m)
+            )
+
+            if cpa_distance_m >= self._traffic_risk_distance_m:
+                continue
+
+            time_factor = (
+                1.0
+                - time_to_cpa_s
+                / self._traffic_risk_horizon_s
+            )
+
+            distance_factor = (
+                1.0
+                - cpa_distance_m
+                / self._traffic_risk_distance_m
+            )
+
+            vehicle_risk = float(
+                np.clip(
+                    time_factor * distance_factor,
+                    0.0,
+                    1.0,
+                )
+            )
+
+            risk = max(risk, vehicle_risk)
+
+        return float(risk)
+
+    def _ttc_risk_from_observation(self, observation):
+        """
+        Return a scalar TTC risk in [0, 1] from policy-visible vehicle slots.
+
+        This experiment uses a constant-relative-velocity collision-circle
+        model. For each visible vehicle, solve for the earliest future time
+        at which the relative center-to-center distance reaches the configured
+        collision radius. If no future contact is predicted within the TTC
+        horizon, risk is zero. Otherwise:
+
+            risk = 1 - TTC / horizon
+
+        The maximum risk across visible forward/crossing vehicles is used.
+        No simulator object IDs or privileged ground-truth vehicle states are
+        used.
+        """
+        if self._ttc_risk_weight <= 0.0:
+            return 0.0
+
+        obs = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).reshape(-1)
+
+        vehicle = self.agent
+
+        num_others = int(
+            vehicle.config["lidar"]["num_others"]
+        )
+        num_lasers = int(
+            vehicle.config["lidar"]["num_lasers"]
+        )
+        lidar_distance_m = float(
+            vehicle.config["lidar"]["distance"]
+        )
+        max_speed_kmh = float(
+            vehicle.max_speed_km_h
+        )
+
+        expected_size = (
+            self.STATE_NAV_FEATURES
+            + num_others * self.VEHICLE_FEATURES_PER_SLOT
+            + num_lasers
+        )
+
+        if obs.size != expected_size:
+            raise RuntimeError(
+                "TTC reward expected observation size "
+                f"{expected_size}, got {obs.size}. "
+                "Refusing to guess a different observation layout."
+            )
+
+        risk = 0.0
+        start = self.STATE_NAV_FEATURES
+        radius_sq = self._ttc_collision_radius_m ** 2
+
+        for slot_index in range(num_others):
+            slot_start = (
+                start
+                + slot_index * self.VEHICLE_FEATURES_PER_SLOT
+            )
+            slot = obs[
+                slot_start:
+                slot_start + self.VEHICLE_FEATURES_PER_SLOT
+            ]
+
+            if np.all(slot == 0.0):
+                continue
+
+            position_m = (
+                (2.0 * slot[:2] - 1.0)
+                * lidar_distance_m
+            )
+
+            relative_velocity_mps = (
+                (2.0 * slot[2:] - 1.0)
+                * max_speed_kmh
+                / 3.6
+            )
+
+            # Keep this focused on forward/crossing conflicts, matching the
+            # collision behavior we diagnosed.
+            if position_m[0] < 0.0:
+                continue
+
+            a = float(
+                np.dot(
+                    relative_velocity_mps,
+                    relative_velocity_mps,
+                )
+            )
+
+            if a <= 1e-12:
+                continue
+
+            b = 2.0 * float(
+                np.dot(
+                    position_m,
+                    relative_velocity_mps,
+                )
+            )
+            c = float(
+                np.dot(position_m, position_m)
+                - radius_sq
+            )
+
+            # Already inside the configured collision circle.
+            if c <= 0.0:
+                time_to_collision_s = 0.0
+            else:
+                discriminant = b * b - 4.0 * a * c
+
+                if discriminant < 0.0:
+                    continue
+
+                sqrt_discriminant = float(
+                    np.sqrt(discriminant)
+                )
+
+                t1 = (
+                    -b - sqrt_discriminant
+                ) / (2.0 * a)
+                t2 = (
+                    -b + sqrt_discriminant
+                ) / (2.0 * a)
+
+                positive_roots = [
+                    t
+                    for t in (t1, t2)
+                    if t >= 0.0
+                ]
+
+                if not positive_roots:
+                    continue
+
+                time_to_collision_s = min(positive_roots)
+
+            if time_to_collision_s > self._ttc_risk_horizon_s:
+                continue
+
+            vehicle_risk = float(
+                np.clip(
+                    1.0
+                    - time_to_collision_s
+                    / self._ttc_risk_horizon_s,
+                    0.0,
+                    1.0,
+                )
+            )
+
+            risk = max(risk, vehicle_risk)
+
+        return float(risk)
+
+    def step(self, action):
+        # The stored observation is exactly the observation on which PPO
+        # selected this action. Compute risk BEFORE advancing the simulator.
+        pre_action_risk = float(
+            self._last_traffic_risk
+        )
+        pre_action_ttc_risk = float(
+            self._last_ttc_risk
+        )
+
+        pre_action_smooth = smooth_reward_components(
+            self.agent,
+            lane_weight=self._smooth_lane_weight,
+            heading_weight=self._smooth_heading_weight,
+            heading_scale_deg=self._smooth_heading_scale_deg,
+        )
+
+        observation, reward, terminated, truncated, info = super().step(
+            action
+        )
+
+        risk_penalty = (
+            self._traffic_risk_weight
+            * pre_action_risk
+        )
+
+        reward_after_traffic_risk = (
+            float(reward) - risk_penalty
+        )
+
+        ttc_penalty = (
+            self._ttc_risk_weight
+            * pre_action_ttc_risk
+        )
+
+        reward_after_ttc = (
+            reward_after_traffic_risk
+            - ttc_penalty
+        )
+
+        smooth_penalty = float(
+            pre_action_smooth["total_penalty"]
+        )
+
+        shaped_reward = (
+            reward_after_ttc
+            - smooth_penalty
+        )
+
+        # Diagnostic fields only. They do not enter the policy observation.
+        info = dict(info)
+        info["base_reward_before_traffic_risk"] = float(reward)
+        info["traffic_risk"] = pre_action_risk
+        info["traffic_risk_penalty"] = risk_penalty
+        info["reward_after_traffic_risk"] = reward_after_traffic_risk
+
+        info["ttc_risk"] = pre_action_ttc_risk
+        info["ttc_risk_penalty"] = ttc_penalty
+        info["reward_after_ttc"] = reward_after_ttc
+
+        info["smooth_reward_valid"] = bool(
+            pre_action_smooth["valid"]
+        )
+        info["smooth_lane_component"] = float(
+            pre_action_smooth["lane_component"]
+        )
+        info["smooth_heading_component"] = float(
+            pre_action_smooth["heading_component"]
+        )
+        info["smooth_lane_penalty"] = float(
+            pre_action_smooth["lane_penalty"]
+        )
+        info["smooth_heading_penalty"] = float(
+            pre_action_smooth["heading_penalty"]
+        )
+        info["smooth_reward_penalty"] = smooth_penalty
+        info["reward_after_all_shaping"] = shaped_reward
+
+        self._last_policy_observation = np.asarray(
+            observation,
+            dtype=np.float64,
+        ).copy()
+
+        if terminated or truncated:
+            self._last_traffic_risk = 0.0
+            self._last_ttc_risk = 0.0
+        else:
+            self._last_traffic_risk = self._traffic_risk_from_observation(
+                self._last_policy_observation
+            )
+            self._last_ttc_risk = self._ttc_risk_from_observation(
+                self._last_policy_observation
+            )
+
+        return (
+            observation,
+            shaped_reward,
+            terminated,
+            truncated,
+            info,
+        )
 
 
 def main():
@@ -98,6 +575,102 @@ def main():
         type=float,
         default=None,
         help="Optional override for the default agent maximum speed in km/h.",
+    )
+
+    # ------------------------------------------------------------------
+    # OPTIONAL TRAFFIC-RISK REWARD SHAPING
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--traffic-risk-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Optional dense traffic-risk penalty weight. "
+            "0.0 preserves the original reward exactly."
+        ),
+    )
+
+    parser.add_argument(
+        "--traffic-risk-horizon-s",
+        type=float,
+        default=3.0,
+        help=(
+            "Future closest-approach horizon in seconds for the "
+            "traffic-risk reward."
+        ),
+    )
+
+    parser.add_argument(
+        "--traffic-risk-distance-m",
+        type=float,
+        default=5.0,
+        help=(
+            "Predicted closest-approach distance below which "
+            "traffic risk becomes nonzero."
+        ),
+    )
+
+    # ------------------------------------------------------------------
+    # OPTIONAL TTC REWARD SHAPING
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--ttc-risk-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Optional policy-visible TTC collision-risk penalty weight. "
+            "0.0 disables TTC shaping."
+        ),
+    )
+
+    parser.add_argument(
+        "--ttc-risk-horizon-s",
+        type=float,
+        default=3.0,
+        help="Future TTC horizon in seconds.",
+    )
+
+    parser.add_argument(
+        "--ttc-collision-radius-m",
+        type=float,
+        default=3.0,
+        help=(
+            "Center-to-center collision-circle radius in meters "
+            "for the TTC model."
+        ),
+    )
+
+    # ------------------------------------------------------------------
+    # OPTIONAL SMOOTH-DRIVING REWARD SHAPING
+    # ------------------------------------------------------------------
+    parser.add_argument(
+        "--smooth-lane-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Lane-centering penalty weight. "
+            "0.0 disables lane-center shaping."
+        ),
+    )
+
+    parser.add_argument(
+        "--smooth-heading-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "Heading-alignment penalty weight. "
+            "0.0 disables heading shaping."
+        ),
+    )
+
+    parser.add_argument(
+        "--smooth-heading-scale-deg",
+        type=float,
+        default=15.0,
+        help=(
+            "Heading error in degrees corresponding to "
+            "a normalized heading component of 1.0."
+        ),
     )
 
     # ------------------------------------------------------------------
@@ -177,6 +750,33 @@ def main():
 
     if args.steps <= 0 or args.seed < 0:
         parser.error("steps must be positive; seed must be nonnegative")
+
+    if args.traffic_risk_weight < 0:
+        parser.error("traffic-risk-weight must be nonnegative")
+
+    if args.traffic_risk_horizon_s <= 0:
+        parser.error("traffic-risk-horizon-s must be positive")
+
+    if args.traffic_risk_distance_m <= 0:
+        parser.error("traffic-risk-distance-m must be positive")
+
+    if args.ttc_risk_weight < 0:
+        parser.error("ttc-risk-weight must be nonnegative")
+
+    if args.ttc_risk_horizon_s <= 0:
+        parser.error("ttc-risk-horizon-s must be positive")
+
+    if args.ttc_collision_radius_m <= 0:
+        parser.error("ttc-collision-radius-m must be positive")
+
+    if args.smooth_lane_weight < 0:
+        parser.error("smooth-lane-weight must be nonnegative")
+
+    if args.smooth_heading_weight < 0:
+        parser.error("smooth-heading-weight must be nonnegative")
+
+    if args.smooth_heading_scale_deg <= 0:
+        parser.error("smooth-heading-scale-deg must be positive")
 
     # ------------------------------------------------------------------
     # SCENARIO SPLITS
@@ -368,10 +968,18 @@ def main():
     (run / "source").mkdir()
 
     # Preserve the exact source files used for this run.
+    # Snapshot the actual executing training script rather than assuming
+    # it is named train_agent_a.py.
+    shutil.copy2(
+        Path(__file__).resolve(),
+        run / "source" / "train_agent_a.py",
+    )
+
     for name in (
         "agent_a_config.py",
-        "train_agent_a.py",
+        "agent_a_env.py",
         "evaluate_agent.py",
+        "smooth_reward.py",
     ):
         shutil.copy2(
             ROOT / name,
@@ -427,6 +1035,56 @@ def main():
         "normalization": (
             "No VecNormalize; simulator-provided observations."
         ),
+        "traffic_risk_reward": {
+            "enabled": args.traffic_risk_weight > 0.0,
+            "weight": args.traffic_risk_weight,
+            "horizon_seconds": args.traffic_risk_horizon_s,
+            "distance_threshold_m": args.traffic_risk_distance_m,
+            "source": (
+                "Exact policy-visible pre-action nearby-vehicle "
+                "position/velocity slots only; no privileged simulator "
+                "ground truth and no observation change."
+            ),
+            "aggregation": "maximum risk across visible nearby-vehicle slots",
+            "model": "constant-relative-velocity closest approach",
+        },
+        "ttc_risk_reward": {
+            "enabled": args.ttc_risk_weight > 0.0,
+            "weight": args.ttc_risk_weight,
+            "horizon_seconds": args.ttc_risk_horizon_s,
+            "collision_radius_m": args.ttc_collision_radius_m,
+            "source": (
+                "Exact policy-visible pre-action nearby-vehicle "
+                "position/velocity slots only; no privileged simulator "
+                "ground truth and no observation change."
+            ),
+            "aggregation": "maximum TTC risk across visible forward/crossing vehicle slots",
+            "model": (
+                "constant-relative-velocity time to first entry into "
+                "a center-to-center collision circle"
+            ),
+        },
+        "smooth_driving_reward": {
+            "enabled": (
+                args.smooth_lane_weight > 0.0
+                or args.smooth_heading_weight > 0.0
+            ),
+            "lane_weight": args.smooth_lane_weight,
+            "heading_weight": args.smooth_heading_weight,
+            "heading_scale_deg": args.smooth_heading_scale_deg,
+            "source": (
+                "Training-time simulator navigation/reference-lane "
+                "geometry. Reward-only shaping; no observation change."
+            ),
+            "lane_model": (
+                "clip(abs(reference_lateral) / "
+                "(lane_width / 2), 0, 1)^2"
+            ),
+            "heading_model": (
+                "clip(abs(reference_heading_error) / "
+                "heading_scale, 0, 1)^2"
+            ),
+        },
         "status": "initializing",
     }
 
@@ -445,6 +1103,15 @@ def main():
             splits=effective_splits,
         ),
         training_seed=args.seed,
+        traffic_risk_weight=args.traffic_risk_weight,
+        traffic_risk_horizon_s=args.traffic_risk_horizon_s,
+        traffic_risk_distance_m=args.traffic_risk_distance_m,
+        ttc_risk_weight=args.ttc_risk_weight,
+        ttc_risk_horizon_s=args.ttc_risk_horizon_s,
+        ttc_collision_radius_m=args.ttc_collision_radius_m,
+        smooth_lane_weight=args.smooth_lane_weight,
+        smooth_heading_weight=args.smooth_heading_weight,
+        smooth_heading_scale_deg=args.smooth_heading_scale_deg,
     )
 
     model = None
@@ -500,9 +1167,46 @@ def main():
         # ------------------------------------------------------------------
         # TRAINING
         # ------------------------------------------------------------------
+        risk_text = (
+            "traffic-risk reward OFF"
+            if args.traffic_risk_weight <= 0.0
+            else (
+                "traffic-risk reward ON "
+                f"(weight={args.traffic_risk_weight:g}, "
+                f"horizon={args.traffic_risk_horizon_s:g}s, "
+                f"distance={args.traffic_risk_distance_m:g}m)"
+            )
+        )
+
+        ttc_text = (
+            "TTC reward OFF"
+            if args.ttc_risk_weight <= 0.0
+            else (
+                "TTC reward ON "
+                f"(weight={args.ttc_risk_weight:g}, "
+                f"horizon={args.ttc_risk_horizon_s:g}s, "
+                f"radius={args.ttc_collision_radius_m:g}m)"
+            )
+        )
+
+        smooth_text = (
+            "smooth reward OFF"
+            if (
+                args.smooth_lane_weight <= 0.0
+                and args.smooth_heading_weight <= 0.0
+            )
+            else (
+                "smooth reward ON "
+                f"(lane={args.smooth_lane_weight:g}, "
+                f"heading={args.smooth_heading_weight:g}, "
+                f"heading_scale={args.smooth_heading_scale_deg:g}deg)"
+            )
+        )
+
         print(
             f"\nTraining {args.run}: "
-            f"{args.steps:,} requested steps; CPU; no dropout.",
+            f"{args.steps:,} requested steps; CPU; no dropout; "
+            f"{risk_text}; {ttc_text}; {smooth_text}.",
             flush=True,
         )
 

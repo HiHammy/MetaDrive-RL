@@ -43,6 +43,25 @@ ENV_CONFIG = {
     'use_lateral_reward': True,
 
     'out_of_road_done': True,
+
+
+
+
+    # Added explicitly after diagnosing false out_of_road terminations on generated
+    # perpendicular solid-white road markings. MetaDrive's default
+    # on_continuous_line_done=True can terminate an episode on solid-line contact
+    # even while the vehicle is still on_lane=True. We disable line-contact
+    # termination here but keep out_of_road_done=True so genuine lane departure
+    # still ends the episode. This is a project-specific override, not the default
+    # MetaDrive behavior.
+    'on_continuous_line_done': False,
+
+
+
+
+
+
+
     'crash_vehicle_done': True,
     'crash_object_done': True,
 

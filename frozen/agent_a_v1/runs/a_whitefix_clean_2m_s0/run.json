@@ -1,0 +1,124 @@
+{
+  "kind": "development_pilot",
+  "env_overrides": {
+    "agent_configs": {
+      "default_agent": {
+        "use_special_color": true,
+        "spawn_lane_index": [
+          ">",
+          ">>",
+          0
+        ],
+        "max_speed_km_h": 30.0
+      }
+    },
+    "use_render": false,
+    "map": 3,
+    "traffic_density": 0.1,
+    "horizon": 1000,
+    "decision_repeat": 5,
+    "physics_world_step_size": 0.02,
+    "driving_reward": 1.0,
+    "speed_reward": 0.1,
+    "success_reward": 100.0,
+    "out_of_road_penalty": 5.0,
+    "crash_vehicle_penalty": 5.0,
+    "crash_object_penalty": 5.0,
+    "use_lateral_reward": true,
+    "out_of_road_done": true,
+    "on_continuous_line_done": false,
+    "crash_vehicle_done": true,
+    "crash_object_done": true,
+    "truncate_as_terminate": false,
+    "log_level": 30,
+    "vehicle_config": {
+      "lidar": {
+        "num_lasers": 240,
+        "distance": 50,
+        "num_others": 4,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0,
+        "add_others_navi": false
+      },
+      "side_detector": {
+        "num_lasers": 0,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0
+      },
+      "lane_line_detector": {
+        "num_lasers": 0,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0
+      }
+    }
+  },
+  "splits": {
+    "train": [
+      0,
+      500
+    ],
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  "ppo": {
+    "learning_rate": 0.0003,
+    "n_steps": 20480,
+    "batch_size": 256,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "ent_coef": 0.0,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "normalize_advantage": true,
+    "policy_kwargs": {
+      "net_arch": {
+        "pi": [
+          64,
+          64
+        ],
+        "vf": [
+          64,
+          64
+        ]
+      }
+    }
+  },
+  "seed": 0,
+  "requested_steps": 2000000,
+  "device": "cpu",
+  "versions": {
+    "python": "3.11.2",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "packages": {
+      "metadrive-simulator": "0.4.3",
+      "stable-baselines3": "2.5.0",
+      "gymnasium": "1.0.0",
+      "torch": "2.5.1+cu121",
+      "numpy": "2.4.6"
+    }
+  },
+  "git_commit": "8d78e65b48f8ce4df4755f42f64a9bfccce6dc59",
+  "git_status": " M ../New_Ideas.md\n M AgentA_ProjectLog.md\n M agent_a_config.py\n M diagnose_seed.py\n M evaluate_agent.py\n M failure_analysis.py\n M train_agent_a.py\n M watch_agent_playlist.py\n?? agent_a_env.py\n?? audit_continuous_lines.py\n?? collision_identity_probe.py\n?? evaluate_speed_cap.py\n?? failure_analysis_stage1_validated.py\n?? failure_analysis_v1_backup.py\n?? failure_analysis_v2_working.py\n?? screen_expert_validation.py\n?? throttle_probe.py\n?? train_agent_a_before_risk_reward.py\n?? watch_expert.py\n?? ../parallel_logs/\n",
+  "normalization": "No VecNormalize; simulator-provided observations.",
+  "traffic_risk_reward": {
+    "enabled": false,
+    "weight": 0.0,
+    "horizon_seconds": 3.0,
+    "distance_threshold_m": 5.0,
+    "source": "Exact policy-visible pre-action nearby-vehicle position/velocity slots only; no privileged simulator ground truth and no observation change.",
+    "aggregation": "maximum risk across visible nearby-vehicle slots",
+    "model": "constant-relative-velocity closest approach"
+  },
+  "status": "complete",
+  "elapsed_seconds": 11514.636768099997,
+  "actual_steps": 2007040,
+  "overall_steps_per_second": 174.30337060742357
+}

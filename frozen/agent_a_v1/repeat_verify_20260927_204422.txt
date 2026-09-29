@@ -1,0 +1,48 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260927204422
+Username: DESKTOP-ROTI9R9\Michael
+RunAs User: DESKTOP-ROTI9R9\Michael
+Configuration Name: 
+Machine: DESKTOP-ROTI9R9 (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\Michael\AppData\Local\Programs\Microsoft VS Code\04c0d99f4f\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 11944
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\frozen\agent_a_v1\repeat_verify_20260927_204422.txt
+
+========================================
+REPEAT VERIFY CLEAN AGENT A - TRAINING SEED 0
+========================================
+Validation saved: C:\Projects\MetaDriveRL\results\agent_a\a_whitefix_clean_2m_s0\evaluation\final_20260928T014432_964146Z
+
+========================================
+REPEAT VERIFY CLEAN AGENT A - TRAINING SEED 1
+========================================
+
+
+========================================
+REPEAT VERIFY CLEAN AGENT A - TRAINING SEED 2
+========================================
+
+
+========================================
+REPEAT VERIFY CLEAN AGENT A - TRAINING SEED 3
+========================================
+
+
+========================================
+REPEAT VERIFY CLEAN AGENT A - TRAINING SEED 4
+========================================
+
+**********************
+Windows PowerShell transcript end
+End time: 20260927205513
+**********************
