@@ -1,0 +1,93 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260930214516
+Username: DESKTOP-ROTI9R9\Michael
+RunAs User: DESKTOP-ROTI9R9\Michael
+Configuration Name: 
+Machine: DESKTOP-ROTI9R9 (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\Michael\AppData\Local\Programs\Microsoft VS Code\04c0d99f4f\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 19220
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\parallel_logs\refined_b_full_training_20260930_214516.txt
+PS C:\Projects\MetaDriveRL>
+PS C:\Projects\MetaDriveRL>
+(.venv) try {
+    foreach ($seed in 0..4) {
+
+        $run = "b_lane12_burst3_p30_2m_s$seed"
+        $runDir = ".\results\agent_b\$run"
+
+        if (Test-Path $runDir) {
+            throw "Run directory already exists: $runDir. Refusing to overwrite."
+        }
+
+        Write-Host ""
+        Write-Host "============================================================"
+        Write-Host "TRAINING REFINED AGENT B - SEED $seed"
+        Write-Host "Run: $run"
+        Write-Host "============================================================"
+
+        & $python $train `
+            --run $run `
+            --steps 2000000 `
+            --seed $seed
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Training failed for seed $seed"
+        }
+    }
+
+    Write-Host ""
+    Write-Host "============================================================"
+    Write-Host "ALL FIVE REFINED AGENT B TRAINING RUNS COMPLETE"
+    Write-Host "============================================================"
+}
+finally {
+    Stop-Transcript
+}
+
+============================================================
+TRAINING REFINED AGENT B - SEED 0
+Run: b_lane12_burst3_p30_2m_s0
+============================================================
+
+
+============================================================
+TRAINING REFINED AGENT B - SEED 1
+Run: b_lane12_burst3_p30_2m_s1
+============================================================
+
+
+============================================================
+TRAINING REFINED AGENT B - SEED 2
+Run: b_lane12_burst3_p30_2m_s2
+============================================================
+
+
+============================================================
+TRAINING REFINED AGENT B - SEED 3
+Run: b_lane12_burst3_p30_2m_s3
+============================================================
+
+
+============================================================
+TRAINING REFINED AGENT B - SEED 4
+Run: b_lane12_burst3_p30_2m_s4
+============================================================
+
+
+============================================================
+ALL FIVE REFINED AGENT B TRAINING RUNS COMPLETE
+============================================================
+**********************
+Windows PowerShell transcript end
+End time: 20261001124900
+**********************

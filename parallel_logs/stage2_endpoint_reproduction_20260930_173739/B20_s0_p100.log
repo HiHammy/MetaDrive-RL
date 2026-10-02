@@ -1,0 +1,71 @@
+Seed 1000: success=False collision=True offroad=False route=85.1% reward=214.37 dropout=100.0% (323/323)
+Seed 1001: success=True collision=False offroad=False route=98.7% reward=344.22 dropout=100.0% (373/373)
+Seed 1002: success=True collision=False offroad=False route=98.8% reward=457.20 dropout=100.0% (465/465)
+Seed 1003: success=False collision=True offroad=False route=66.7% reward=237.93 dropout=100.0% (340/340)
+Seed 1004: success=False collision=True offroad=False route=73.5% reward=345.59 dropout=100.0% (443/443)
+Seed 1005: success=False collision=True offroad=False route=89.2% reward=260.24 dropout=100.0% (402/402)
+Seed 1006: success=False collision=True offroad=False route=52.2% reward=200.35 dropout=100.0% (272/272)
+Seed 1007: success=True collision=False offroad=False route=98.9% reward=424.07 dropout=100.0% (505/505)
+Seed 1008: success=True collision=False offroad=False route=98.8% reward=464.52 dropout=100.0% (445/445)
+Seed 1009: success=True collision=False offroad=False route=98.8% reward=372.48 dropout=100.0% (427/427)
+Seed 1010: success=True collision=False offroad=False route=98.5% reward=359.39 dropout=100.0% (382/382)
+Seed 1011: success=True collision=False offroad=False route=98.7% reward=346.25 dropout=100.0% (422/422)
+Seed 1012: success=True collision=False offroad=False route=98.9% reward=456.62 dropout=100.0% (451/451)
+Seed 1013: success=False collision=True offroad=False route=20.2% reward=46.72 dropout=100.0% (90/90)
+Seed 1014: success=True collision=False offroad=False route=98.1% reward=312.04 dropout=100.0% (313/313)
+Seed 1015: success=False collision=True offroad=False route=50.0% reward=193.10 dropout=100.0% (348/348)
+Seed 1016: success=False collision=True offroad=False route=38.1% reward=86.84 dropout=100.0% (144/144)
+Seed 1017: success=True collision=False offroad=False route=98.7% reward=413.29 dropout=100.0% (413/413)
+Seed 1018: success=True collision=False offroad=False route=98.9% reward=509.18 dropout=100.0% (516/516)
+Seed 1019: success=False collision=True offroad=False route=80.4% reward=190.71 dropout=100.0% (290/290)
+Seed 1020: success=True collision=False offroad=False route=98.5% reward=294.92 dropout=100.0% (300/300)
+Seed 1021: success=True collision=False offroad=False route=98.8% reward=470.29 dropout=100.0% (463/463)
+Seed 1022: success=False collision=True offroad=False route=63.0% reward=226.11 dropout=100.0% (321/321)
+Seed 1023: success=True collision=False offroad=False route=98.4% reward=370.23 dropout=100.0% (374/374)
+Seed 1024: success=True collision=False offroad=False route=99.1% reward=527.11 dropout=100.0% (603/603)
+Seed 1025: success=True collision=False offroad=False route=98.4% reward=349.01 dropout=100.0% (305/305)
+Seed 1026: success=False collision=True offroad=False route=73.3% reward=233.81 dropout=100.0% (429/429)
+Seed 1027: success=True collision=False offroad=False route=98.6% reward=380.87 dropout=100.0% (409/409)
+Seed 1028: success=True collision=False offroad=False route=97.9% reward=332.32 dropout=100.0% (279/279)
+Seed 1029: success=False collision=True offroad=False route=53.4% reward=111.49 dropout=100.0% (180/180)
+Seed 1030: success=True collision=False offroad=False route=98.7% reward=348.94 dropout=100.0% (371/371)
+Seed 1031: success=False collision=True offroad=False route=78.2% reward=329.85 dropout=100.0% (430/430)
+Seed 1032: success=False collision=True offroad=False route=54.2% reward=120.77 dropout=100.0% (196/196)
+Seed 1033: success=True collision=False offroad=False route=98.8% reward=463.39 dropout=100.0% (449/449)
+Seed 1034: success=False collision=True offroad=False route=10.5% reward=37.84 dropout=100.0% (77/77)
+Seed 1035: success=True collision=False offroad=False route=98.7% reward=379.90 dropout=100.0% (450/450)
+Seed 1036: success=True collision=False offroad=False route=98.2% reward=356.54 dropout=100.0% (329/329)
+Seed 1037: success=False collision=True offroad=False route=74.4% reward=248.62 dropout=100.0% (315/315)
+Seed 1038: success=False collision=True offroad=False route=72.2% reward=180.58 dropout=100.0% (366/366)
+Seed 1039: success=True collision=False offroad=False route=98.6% reward=383.38 dropout=100.0% (376/376)
+Seed 1040: success=True collision=False offroad=False route=98.9% reward=346.91 dropout=100.0% (400/400)
+Seed 1041: success=True collision=False offroad=False route=99.0% reward=373.39 dropout=100.0% (366/366)
+Seed 1042: success=True collision=False offroad=False route=98.7% reward=364.70 dropout=100.0% (350/350)
+Seed 1043: success=False collision=True offroad=False route=82.4% reward=317.23 dropout=100.0% (461/461)
+Seed 1044: success=True collision=False offroad=False route=98.1% reward=326.52 dropout=100.0% (343/343)
+Seed 1045: success=False collision=True offroad=False route=83.7% reward=335.03 dropout=100.0% (435/435)
+Seed 1046: success=False collision=True offroad=False route=77.3% reward=377.28 dropout=100.0% (500/500)
+Seed 1047: success=True collision=False offroad=False route=97.8% reward=315.22 dropout=100.0% (273/273)
+Seed 1048: success=False collision=True offroad=False route=50.3% reward=169.88 dropout=100.0% (242/242)
+Seed 1049: success=True collision=False offroad=False route=98.8% reward=428.31 dropout=100.0% (412/412)
+
+{
+  "episodes": 50,
+  "success_rate": 0.58,
+  "vehicle_collision_rate": 0.42,
+  "any_collision_rate": 0.42,
+  "off_road_rate": 0.0,
+  "mean_route_completion": 0.8376835857194448,
+  "mean_episode_reward": 314.71162608658847,
+  "mean_episode_length": 363.36,
+  "truncation_rate": 0.0,
+  "sensor_dropout": {
+    "target_decision_fraction": 1.0,
+    "actual_masked_decisions": 18168,
+    "actual_policy_decisions": 18168,
+    "actual_masked_fraction": 1.0,
+    "burst_length_decisions": 3,
+    "dropout_seed_base": 2000033
+  }
+}
+Validation saved: C:\Projects\MetaDriveRL\results\agent_b\b_lidar_burst3_p20_2m_s0\evaluation\final_lidar_p100_b3_20260930T174215_316109Z

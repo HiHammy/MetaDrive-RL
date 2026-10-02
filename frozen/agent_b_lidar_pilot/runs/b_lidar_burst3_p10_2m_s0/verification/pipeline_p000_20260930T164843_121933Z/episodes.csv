@@ -1,0 +1,6 @@
+scenario_seed,success,crash_vehicle,crash_object,crash_building,crash_human,crash_sidewalk,out_of_road,any_collision,route_completion,episode_reward,episode_length,terminated,truncated,max_step,dropout_rng_seed,policy_calls_seen_by_audit,wrapper_policy_decisions,wrapper_masked_decisions,wrapper_masked_fraction
+1000,True,False,False,False,False,False,False,False,0.9843822791039389,330.1589115197812,378,True,False,False,2001033,378,378,0,0.0
+1001,False,False,False,False,False,False,True,False,0.6493867635331828,141.07687962094747,243,True,False,False,2001034,243,243,0,0.0
+1002,True,False,False,False,False,False,False,False,0.9872567605979985,467.6937579426998,465,True,False,False,2001035,465,465,0,0.0
+1003,False,True,False,False,False,False,False,True,0.6315310789542785,229.68188689593012,319,True,False,False,2001036,319,319,0,0.0
+1004,True,False,False,False,False,False,False,False,0.9906505005308772,511.3363633571382,589,True,False,False,2001037,589,589,0,0.0

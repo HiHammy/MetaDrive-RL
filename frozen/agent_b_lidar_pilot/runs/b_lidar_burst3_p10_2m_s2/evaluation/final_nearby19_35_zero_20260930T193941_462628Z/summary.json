@@ -1,0 +1,18 @@
+{
+  "episodes": 50,
+  "success_rate": 0.4,
+  "vehicle_collision_rate": 0.4,
+  "any_collision_rate": 0.4,
+  "off_road_rate": 0.2,
+  "mean_route_completion": 0.7494196272360293,
+  "mean_episode_reward": 214.48308739600859,
+  "mean_episode_length": 327.28,
+  "truncation_rate": 0.0,
+  "observation_ablation": {
+    "type": "nearby_vehicle_block_zero",
+    "masked_python_slice": "19:35",
+    "mask_value": 0.0,
+    "preserved_ego_nav_slice": "0:19",
+    "preserved_raw_lidar_slice": "35:275"
+  }
+}

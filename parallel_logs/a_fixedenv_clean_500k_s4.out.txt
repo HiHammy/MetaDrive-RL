@@ -1,0 +1,118 @@
+Using cpu device
+Wrapping the env in a DummyVecEnv.
+Logging to C:\Projects\MetaDriveRL\results\agent_a\a_fixedenv_clean_500k_s4\logs
+
+Training a_fixedenv_clean_500k_s4: 500,000 requested steps; CPU; no dropout; traffic-risk reward OFF.
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 858         |
+|    ep_rew_mean          | 16          |
+| time/                   |             |
+|    fps                  | 223         |
+|    iterations           | 5           |
+|    time_elapsed         | 457         |
+|    total_timesteps      | 102400      |
+| train/                  |             |
+|    approx_kl            | 0.013416963 |
+|    clip_fraction        | 0.159       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.66       |
+|    explained_variance   | 0.122       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.008       |
+|    n_updates            | 40          |
+|    policy_gradient_loss | -0.0142     |
+|    std                  | 0.91        |
+|    value_loss           | 0.0923      |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 572         |
+|    ep_rew_mean          | 44.2        |
+| time/                   |             |
+|    fps                  | 221         |
+|    iterations           | 10          |
+|    time_elapsed         | 924         |
+|    total_timesteps      | 204800      |
+| train/                  |             |
+|    approx_kl            | 0.011393458 |
+|    clip_fraction        | 0.127       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.35       |
+|    explained_variance   | 0.721       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.598       |
+|    n_updates            | 90          |
+|    policy_gradient_loss | -0.0087     |
+|    std                  | 0.776       |
+|    value_loss           | 1.24        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 463         |
+|    ep_rew_mean          | 182         |
+| time/                   |             |
+|    fps                  | 209         |
+|    iterations           | 15          |
+|    time_elapsed         | 1469        |
+|    total_timesteps      | 307200      |
+| train/                  |             |
+|    approx_kl            | 0.009815395 |
+|    clip_fraction        | 0.0792      |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.1        |
+|    explained_variance   | 0.337       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 14.5        |
+|    n_updates            | 140         |
+|    policy_gradient_loss | -0.00119    |
+|    std                  | 0.687       |
+|    value_loss           | 46.8        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 398         |
+|    ep_rew_mean          | 209         |
+| time/                   |             |
+|    fps                  | 195         |
+|    iterations           | 20          |
+|    time_elapsed         | 2092        |
+|    total_timesteps      | 409600      |
+| train/                  |             |
+|    approx_kl            | 0.012904197 |
+|    clip_fraction        | 0.0947      |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.87       |
+|    explained_variance   | 0.752       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 22.8        |
+|    n_updates            | 190         |
+|    policy_gradient_loss | -0.000187   |
+|    std                  | 0.611       |
+|    value_loss           | 35.5        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 405         |
+|    ep_rew_mean          | 248         |
+| time/                   |             |
+|    fps                  | 186         |
+|    iterations           | 25          |
+|    time_elapsed         | 2748        |
+|    total_timesteps      | 512000      |
+| train/                  |             |
+|    approx_kl            | 0.006581477 |
+|    clip_fraction        | 0.108       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.64       |
+|    explained_variance   | 0.81        |
+|    learning_rate        | 0.0003      |
+|    loss                 | 11.5        |
+|    n_updates            | 240         |
+|    policy_gradient_loss | 0.00117     |
+|    std                  | 0.547       |
+|    value_loss           | 31.5        |
+-----------------------------------------
+
+Status: complete | Actual steps: 512,000 | Elapsed: 2754.5s
+Run saved: C:\Projects\MetaDriveRL\results\agent_a\a_fixedenv_clean_500k_s4

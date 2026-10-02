@@ -1,0 +1,4 @@
+scenario_seed,success,crash_vehicle,crash_object,crash_building,crash_human,crash_sidewalk,out_of_road,any_collision,route_completion,episode_reward,episode_length,terminated,truncated,max_step
+1000,False,False,False,False,False,True,True,True,0.02010371366613201,-3.8187344750505723,21,True,False,False
+1001,False,False,False,False,False,True,True,True,0.020704064291161228,-3.8832251895750023,20,True,False,False
+1002,False,False,False,False,False,True,True,True,0.01578008691448185,-3.873622689063642,20,True,False,False

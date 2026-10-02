@@ -1,0 +1,39 @@
+﻿{
+    "training":  "NONE - evaluation only",
+    "validation_scenarios":  [
+                                 1000,
+                                 1049
+                             ],
+    "expected_evaluation_runs":  110,
+    "agents":  [
+                   "A",
+                   "B"
+               ],
+    "dropout_burst_decisions":  3,
+    "expected_total_episodes":  5500,
+    "dropout_seed_base":  2000033,
+    "started_at_local":  "2026-09-29T22:05:11.7544356-05:00",
+    "episodes_per_evaluation":  50,
+    "evaluation_percentages":  [
+                                   0,
+                                   10,
+                                   20,
+                                   30,
+                                   40,
+                                   50,
+                                   60,
+                                   70,
+                                   80,
+                                   90,
+                                   100
+                               ],
+    "max_parallel_policy_jobs":  2,
+    "training_seeds":  [
+                           0,
+                           1,
+                           2,
+                           3,
+                           4
+                       ],
+    "batch_tag":  "lidar_sweep_0_100_20260929_220502"
+}

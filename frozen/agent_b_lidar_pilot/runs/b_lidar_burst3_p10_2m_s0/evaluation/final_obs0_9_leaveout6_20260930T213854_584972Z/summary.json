@@ -1,0 +1,17 @@
+{
+  "episodes": 3,
+  "success_rate": 0.6666666666666666,
+  "vehicle_collision_rate": 0.3333333333333333,
+  "any_collision_rate": 0.3333333333333333,
+  "off_road_rate": 0.0,
+  "mean_route_completion": 0.9406906796648263,
+  "mean_episode_reward": 327.5211101055651,
+  "mean_episode_length": 397.0,
+  "truncation_rate": 0.0,
+  "leave_out_index": 6,
+  "feature_label": "previous_action_1",
+  "smoke_audit": {
+    "policy_inputs_checked": 1191,
+    "mask_semantics_passed": true
+  }
+}

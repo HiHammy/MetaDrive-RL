@@ -1,0 +1,36 @@
+META DRIVE - FULL A/B VALIDATION BATCH
+
+Copy MetaDrive_AB_Full_Batch.zip to C:\Projects\MetaDriveRL and paste this ONE
+command in PowerShell while your working directory is C:\Projects\MetaDriveRL:
+
+$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath .\MetaDrive_AB_Full_Batch.zip -DestinationPath . -Force; powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\launch_ab_complete_batch.ps1
+
+The bundle installs only two NEW files into the repo root:
+  launch_ab_complete_batch.ps1
+  evaluate_frozen_agent_a_dropout.py
+
+PRE-FLIGHT: checks original frozen Agent A hashes, unchanged A/B code snapshots,
+matching A/B simulation configuration, Python package versions, final B0 model,
+and all four previously finished B0 50-scenario evaluations. If the check fails,
+NO NEW JOBS START. No files under frozen/ or agent_a/ are modified.
+
+WORK: run four new independent Agent B PPO training seeds (4,1,2,3), two
+concurrently, at 2M requested/2,007,040 actual decisions with 20% full-frame
+LiDAR dropout, 3-decision bursts. Each B job subsequently evaluates its final
+model on the same 50 validation scenarios with 0/10/20/30% dropout. Meanwhile,
+five ORIGINAL frozen Agent A policies (seeds 4,0,1,2,3) get the same four
+50-scenario evaluations under the same mask seed rule. A clean baseline for each
+A seed is rerun first and must match the archived success rate. All final test
+seeds 2000-2099 remain untouched. Existing B0 evaluations are reused.
+
+CONCURRENCY: at most 2 B trainers + 1 A evaluator at the same time. Jobs use
+separate logs/output folders. Parent script keeps the PowerShell session busy
+until all 9 batches finish and exports a combined 40-row results CSV.
+
+LOGS: parallel_logs\ab_p20_b3_<date-time>\
+A RESULTS: results\agent_a_dropout_eval\ab_p20_b3_<date-time>\
+B RESULTS: results\agent_b\b_lidar_burst3_p20_2m_s[1-4]\
+COMBINED CSV: parallel_logs\ab_p20_b3_<date-time>\AB_five_seed_comparison.csv
+
+No auto-resume after interruption. Keep Windows awake and this PowerShell
+session running. After completion, inspect final console status and logs.

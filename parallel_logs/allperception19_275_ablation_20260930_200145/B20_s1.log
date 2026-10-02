@@ -1,0 +1,69 @@
+Seed 1000: success=False collision=True offroad=False route=85.1% reward=237.24
+Seed 1001: success=True collision=False offroad=False route=98.4% reward=369.42
+Seed 1002: success=True collision=False offroad=False route=98.8% reward=486.83
+Seed 1003: success=False collision=True offroad=False route=66.4% reward=256.94
+Seed 1004: success=True collision=False offroad=False route=99.2% reward=480.85
+Seed 1005: success=True collision=False offroad=False route=99.0% reward=392.96
+Seed 1006: success=False collision=True offroad=False route=52.1% reward=205.66
+Seed 1007: success=True collision=False offroad=False route=98.9% reward=392.83
+Seed 1008: success=True collision=False offroad=False route=98.7% reward=474.29
+Seed 1009: success=True collision=False offroad=False route=98.7% reward=292.32
+Seed 1010: success=True collision=False offroad=False route=98.4% reward=401.46
+Seed 1011: success=False collision=True offroad=False route=55.1% reward=137.00
+Seed 1012: success=True collision=False offroad=False route=99.0% reward=473.20
+Seed 1013: success=False collision=True offroad=False route=20.2% reward=56.72
+Seed 1014: success=True collision=False offroad=False route=98.1% reward=356.57
+Seed 1015: success=False collision=True offroad=False route=55.5% reward=277.13
+Seed 1016: success=False collision=True offroad=False route=38.0% reward=102.80
+Seed 1017: success=True collision=False offroad=False route=98.7% reward=430.80
+Seed 1018: success=True collision=False offroad=False route=99.0% reward=528.73
+Seed 1019: success=False collision=True offroad=False route=80.2% reward=170.33
+Seed 1020: success=True collision=False offroad=False route=98.4% reward=337.96
+Seed 1021: success=True collision=False offroad=False route=98.9% reward=477.60
+Seed 1022: success=False collision=True offroad=False route=45.3% reward=167.91
+Seed 1023: success=True collision=False offroad=False route=98.4% reward=401.60
+Seed 1024: success=True collision=False offroad=False route=99.1% reward=612.82
+Seed 1025: success=True collision=False offroad=False route=98.2% reward=356.68
+Seed 1026: success=False collision=True offroad=False route=72.7% reward=269.30
+Seed 1027: success=False collision=True offroad=False route=53.0% reward=50.67
+Seed 1028: success=True collision=False offroad=False route=97.8% reward=329.45
+Seed 1029: success=False collision=True offroad=False route=53.0% reward=63.07
+Seed 1030: success=True collision=False offroad=False route=98.7% reward=380.50
+Seed 1031: success=False collision=True offroad=False route=78.4% reward=344.92
+Seed 1032: success=False collision=True offroad=False route=53.8% reward=131.76
+Seed 1033: success=True collision=False offroad=False route=98.9% reward=475.83
+Seed 1034: success=False collision=True offroad=False route=10.4% reward=38.37
+Seed 1035: success=True collision=False offroad=False route=98.8% reward=455.17
+Seed 1036: success=True collision=False offroad=False route=98.3% reward=374.24
+Seed 1037: success=False collision=True offroad=False route=71.3% reward=243.51
+Seed 1038: success=False collision=True offroad=False route=73.3% reward=276.57
+Seed 1039: success=True collision=False offroad=False route=98.6% reward=388.56
+Seed 1040: success=True collision=False offroad=False route=99.0% reward=377.49
+Seed 1041: success=True collision=False offroad=False route=98.9% reward=390.48
+Seed 1042: success=True collision=False offroad=False route=98.6% reward=378.23
+Seed 1043: success=False collision=True offroad=False route=83.0% reward=361.68
+Seed 1044: success=True collision=False offroad=False route=98.4% reward=377.14
+Seed 1045: success=False collision=True offroad=False route=87.8% reward=358.15
+Seed 1046: success=True collision=False offroad=False route=99.1% reward=642.27
+Seed 1047: success=True collision=False offroad=False route=98.0% reward=324.81
+Seed 1048: success=False collision=True offroad=False route=71.9% reward=244.39
+Seed 1049: success=True collision=False offroad=False route=98.9% reward=443.63
+
+{
+  "episodes": 50,
+  "success_rate": 0.6,
+  "vehicle_collision_rate": 0.4,
+  "any_collision_rate": 0.4,
+  "off_road_rate": 0.0,
+  "mean_route_completion": 0.8333541849339181,
+  "mean_episode_reward": 331.97657015940456,
+  "mean_episode_length": 363.98,
+  "truncation_rate": 0.0,
+  "observation_ablation": {
+    "type": "all_perception_zero",
+    "masked_python_slice": "19:275",
+    "mask_value": 0.0,
+    "preserved_ego_nav_slice": "0:19"
+  }
+}
+Validation saved: C:\Projects\MetaDriveRL\results\agent_b\b_lidar_burst3_p20_2m_s1\evaluation\final_allperception19_275_zero_20260930T200354_022994Z

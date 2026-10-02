@@ -1,0 +1,28 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261002002306
+Username: DESKTOP-ROTI9R9\Michael
+RunAs User: DESKTOP-ROTI9R9\Michael
+Configuration Name: 
+Machine: DESKTOP-ROTI9R9 (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\rerun_historical_lidar_endpoints.ps1
+Process ID: 21624
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\parallel_logs\historical_lidar_endpoint_repro_20261002_002306.txt
+
+============================================================
+HISTORICAL AGENT A | seed=0 | LiDAR dropout=0
+============================================================
+
+**********************
+Windows PowerShell transcript end
+End time: 20261002002310
+**********************

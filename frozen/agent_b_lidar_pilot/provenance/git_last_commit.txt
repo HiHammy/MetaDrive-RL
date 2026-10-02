@@ -1,0 +1,1 @@
+d073ba9 (HEAD -> main, origin/main) Freeze Agent A five-seed baseline and archive debug helpers

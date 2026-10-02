@@ -1,0 +1,19 @@
+{
+  "episodes": 50,
+  "success_rate": 0.66,
+  "vehicle_collision_rate": 0.34,
+  "any_collision_rate": 0.34,
+  "off_road_rate": 0.0,
+  "mean_route_completion": 0.8593231670939151,
+  "mean_episode_reward": 295.99930295937526,
+  "mean_episode_length": 375.8,
+  "truncation_rate": 0.0,
+  "sensor_dropout": {
+    "target_decision_fraction": 0.0,
+    "actual_masked_decisions": 0,
+    "actual_policy_decisions": 18790,
+    "actual_masked_fraction": 0.0,
+    "burst_length_decisions": 3,
+    "dropout_seed_base": 2000033
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "run": "b_lidar_burst3_p10_2m_s4",
+  "checkpoint": "C:\\Projects\\MetaDriveRL\\results\\agent_b\\b_lidar_burst3_p10_2m_s4\\checkpoints\\final.zip",
+  "checkpoint_sha256": "8a927d80f6d85f808ee43589389402a5605ecc68abf205e270a0be71d9be9e21",
+  "split": "validation",
+  "scenario_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1020,
+    1021,
+    1022,
+    1023,
+    1024,
+    1025,
+    1026,
+    1027,
+    1028,
+    1029,
+    1030,
+    1031,
+    1032,
+    1033,
+    1034,
+    1035,
+    1036,
+    1037,
+    1038,
+    1039,
+    1040,
+    1041,
+    1042,
+    1043,
+    1044,
+    1045,
+    1046,
+    1047,
+    1048,
+    1049
+  ],
+  "deterministic_policy": true,
+  "device": "cpu",
+  "versions": {
+    "python": "3.11.2",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "packages": {
+      "metadrive-simulator": "0.4.3",
+      "stable-baselines3": "2.5.0",
+      "gymnasium": "1.0.0",
+      "torch": "2.5.1+cu121",
+      "numpy": "2.4.6"
+    }
+  },
+  "env_config": {
+    "agent_configs": {
+      "default_agent": {
+        "use_special_color": true,
+        "spawn_lane_index": [
+          ">",
+          ">>",
+          0
+        ],
+        "max_speed_km_h": 30
+      }
+    },
+    "use_render": false,
+    "map": 3,
+    "traffic_density": 0.1,
+    "horizon": 1000,
+    "decision_repeat": 5,
+    "physics_world_step_size": 0.02,
+    "driving_reward": 1.0,
+    "speed_reward": 0.1,
+    "success_reward": 100.0,
+    "out_of_road_penalty": 5.0,
+    "crash_vehicle_penalty": 5.0,
+    "crash_object_penalty": 5.0,
+    "use_lateral_reward": true,
+    "out_of_road_done": true,
+    "on_continuous_line_done": false,
+    "crash_vehicle_done": true,
+    "crash_object_done": true,
+    "truncate_as_terminate": false,
+    "log_level": 30,
+    "vehicle_config": {
+      "lidar": {
+        "num_lasers": 240,
+        "distance": 50,
+        "num_others": 4,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0,
+        "add_others_navi": false
+      },
+      "side_detector": {
+        "num_lasers": 0,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0
+      },
+      "lane_line_detector": {
+        "num_lasers": 0,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0
+      }
+    },
+    "start_seed": 1000,
+    "num_scenarios": 50
+  },
+  "sensor_dropout": {
+    "type": "full_frame_lidar_burst",
+    "target_decision_fraction": 0.9,
+    "burst_length_decisions": 3,
+    "mask_value": 0.0,
+    "masked_python_slice": "35:275",
+    "per_scenario_rng_seed_rule": "dropout_seed_base + scenario_seed",
+    "dropout_seed_base": 2000033,
+    "actual_masked_decisions": 16261,
+    "actual_policy_decisions": 18111,
+    "actual_masked_fraction": 0.8978521340621721
+  },
+  "status": "complete"
+}

@@ -1,0 +1,101 @@
+{
+  "run": "b_lidar_burst3_p10_2m_s0",
+  "checkpoint": "C:\\Projects\\MetaDriveRL\\results\\agent_b\\b_lidar_burst3_p10_2m_s0\\checkpoints\\final.zip",
+  "checkpoint_sha256": "c00020c62fa81408f9b27ceb455786c3e95049e92be9d180b9ff8f081876e06a",
+  "split": "validation",
+  "scenario_seeds": [
+    1000,
+    1001,
+    1002
+  ],
+  "deterministic_policy": true,
+  "device": "cpu",
+  "single_feature_condition": {
+    "keep_index": 1,
+    "feature_label": "right_road_boundary_distance",
+    "all_other_indices_zero": true
+  },
+  "versions": {
+    "python": "3.11.2",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "packages": {
+      "metadrive-simulator": "0.4.3",
+      "stable-baselines3": "2.5.0",
+      "gymnasium": "1.0.0",
+      "torch": "2.5.1+cu121",
+      "numpy": "2.4.6"
+    }
+  },
+  "env_config": {
+    "agent_configs": {
+      "default_agent": {
+        "use_special_color": true,
+        "spawn_lane_index": [
+          ">",
+          ">>",
+          0
+        ],
+        "max_speed_km_h": 30
+      }
+    },
+    "use_render": false,
+    "map": 3,
+    "traffic_density": 0.1,
+    "horizon": 1000,
+    "decision_repeat": 5,
+    "physics_world_step_size": 0.02,
+    "driving_reward": 1.0,
+    "speed_reward": 0.1,
+    "success_reward": 100.0,
+    "out_of_road_penalty": 5.0,
+    "crash_vehicle_penalty": 5.0,
+    "crash_object_penalty": 5.0,
+    "use_lateral_reward": true,
+    "out_of_road_done": true,
+    "on_continuous_line_done": false,
+    "crash_vehicle_done": true,
+    "crash_object_done": true,
+    "truncate_as_terminate": false,
+    "log_level": 30,
+    "vehicle_config": {
+      "lidar": {
+        "num_lasers": 240,
+        "distance": 50,
+        "num_others": 4,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0,
+        "add_others_navi": false
+      },
+      "side_detector": {
+        "num_lasers": 0,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0
+      },
+      "lane_line_detector": {
+        "num_lasers": 0,
+        "gaussian_noise": 0.0,
+        "dropout_prob": 0.0
+      }
+    },
+    "start_seed": 1000,
+    "num_scenarios": 50
+  },
+  "status": "complete",
+  "summary": {
+    "episodes": 3,
+    "success_rate": 0.0,
+    "vehicle_collision_rate": 0.0,
+    "any_collision_rate": 1.0,
+    "off_road_rate": 1.0,
+    "mean_route_completion": 0.019334481597534214,
+    "mean_episode_reward": -3.74204379945911,
+    "mean_episode_length": 17.0,
+    "truncation_rate": 0.0,
+    "keep_index": 1,
+    "feature_label": "right_road_boundary_distance",
+    "smoke_audit": {
+      "policy_inputs_checked": 51,
+      "mask_semantics_passed": true
+    }
+  }
+}

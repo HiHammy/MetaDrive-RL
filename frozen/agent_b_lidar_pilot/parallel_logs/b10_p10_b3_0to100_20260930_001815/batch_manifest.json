@@ -1,0 +1,39 @@
+﻿{
+    "validation_scenario_seed_start":  1000,
+    "training_dropout_percent":  10,
+    "experiment":  "B10 LiDAR training-severity ablation",
+    "validation_scenario_count":  50,
+    "evaluation_dropout_percentages":  [
+                                           0,
+                                           10,
+                                           20,
+                                           30,
+                                           40,
+                                           50,
+                                           60,
+                                           70,
+                                           80,
+                                           90,
+                                           100
+                                       ],
+    "started_at_local":  "2026-09-30T00:18:20.9328751-05:00",
+    "masked_python_slice":  "35:275",
+    "evaluation_dropout_seed_base":  2000033,
+    "expected_actual_steps":  2007040,
+    "max_simultaneous_training_jobs":  2,
+    "prior_a0_b20_master_csv":  "C:\\Projects\\MetaDriveRL\\parallel_logs\\lidar_sweep_0_100_20260929_220502\\AB_lidar_sweep_0_100.csv",
+    "batch_id":  "b10_p10_b3_0to100_20260930_001815",
+    "model_condition":  "B10",
+    "training_seeds":  [
+                           0,
+                           1,
+                           2,
+                           3,
+                           4
+                       ],
+    "mask_value":  0,
+    "training_dropout_fraction":  0.1,
+    "requested_steps_per_training":  2000000,
+    "final_test_seeds_used":  false,
+    "training_dropout_burst_decisions":  3
+}

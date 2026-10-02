@@ -1,0 +1,19 @@
+{
+  "episodes": 50,
+  "success_rate": 0.0,
+  "vehicle_collision_rate": 0.0,
+  "any_collision_rate": 1.0,
+  "off_road_rate": 1.0,
+  "mean_route_completion": 0.02360454452746648,
+  "mean_episode_reward": -2.571875571531937,
+  "mean_episode_length": 31.18,
+  "truncation_rate": 0.0,
+  "condition": "zero_all",
+  "condition_definition": {
+    "description": "Zero complete observation 0:275",
+    "preserved": [],
+    "zeroed": [
+      "0:275"
+    ]
+  }
+}

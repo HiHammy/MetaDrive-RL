@@ -1,0 +1,33 @@
+﻿{
+    "max_simultaneous_b_trainers":  2,
+    "b_training_dropout_burst_decisions":  3,
+    "batch_id":  "ab_p20_b3_20260929_100845",
+    "requested_steps_per_b_training":  2000000,
+    "agent_a_frozen_seeds":  [
+                                 4,
+                                 0,
+                                 1,
+                                 2,
+                                 3
+                             ],
+    "evaluation_percentages":  [
+                                   0,
+                                   10,
+                                   20,
+                                   30
+                               ],
+    "eval_dropout_seed_base":  2000033,
+    "b_training_dropout_fraction":  0.2,
+    "started_at_local":  "2026-09-29T10:08:50.3013657-05:00",
+    "validation_scenario_seeds":  [
+                                      1000,
+                                      1049
+                                  ],
+    "concurrent_a_evaluator":  1,
+    "agent_b_new_training_seeds":  [
+                                       4,
+                                       1,
+                                       2,
+                                       3
+                                   ]
+}

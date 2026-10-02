@@ -1,0 +1,24 @@
+{
+  "episodes": 5,
+  "success_rate": 0.6,
+  "vehicle_collision_rate": 0.4,
+  "any_collision_rate": 0.4,
+  "off_road_rate": 0.0,
+  "mean_route_completion": 0.8898030093940325,
+  "mean_episode_reward": 363.6820856563887,
+  "mean_episode_length": 412.0,
+  "truncation_rate": 0.0,
+  "observation_ablation": {
+    "type": "nearby_vehicle_block_zero",
+    "masked_python_slice": "19:35",
+    "mask_value": 0.0,
+    "preserved_ego_nav_slice": "0:19",
+    "preserved_raw_lidar_slice": "35:275"
+  },
+  "smoke_audit": {
+    "policy_inputs_checked": 2060,
+    "all_ego_nav_0_19_exact": true,
+    "all_nearby_19_35_zero": true,
+    "all_lidar_35_275_exact": true
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "status": "PASS",
+  "models": 10,
+  "evaluations": 20,
+  "episodes_per_evaluation": 50,
+  "total_episodes": 1000,
+  "validation_scenarios": [
+    1000,
+    1049
+  ],
+  "reserved_final_test_used": false,
+  "dropout_conditions_percent": [
+    0,
+    100
+  ],
+  "exact_core_metric_matches": 0,
+  "comparison_rows": 20,
+  "fresh_five_seed_means": [
+    {
+      "Condition": "B10",
+      "TrainingDropoutPercent": 10,
+      "EvalDropoutPercent": 0,
+      "MeanDestinationSuccess": 0.556,
+      "MeanVehicleCollision": 0.364,
+      "MeanAnyCollision": 0.368,
+      "MeanOffRoad": 0.08,
+      "MeanRouteCompletion": 0.8207688728440447,
+      "MeanReward": 292.87464138266176,
+      "MeanEpisodeLength": 358.504
+    },
+    {
+      "Condition": "B10",
+      "TrainingDropoutPercent": 10,
+      "EvalDropoutPercent": 100,
+      "MeanDestinationSuccess": 0.56,
+      "MeanVehicleCollision": 0.43200000000000005,
+      "MeanAnyCollision": 0.43200000000000005,
+      "MeanOffRoad": 0.008,
+      "MeanRouteCompletion": 0.8270590146087942,
+      "MeanReward": 293.0972572385498,
+      "MeanEpisodeLength": 358.592
+    },
+    {
+      "Condition": "B20",
+      "TrainingDropoutPercent": 20,
+      "EvalDropoutPercent": 0,
+      "MeanDestinationSuccess": 0.536,
+      "MeanVehicleCollision": 0.38,
+      "MeanAnyCollision": 0.396,
+      "MeanOffRoad": 0.084,
+      "MeanRouteCompletion": 0.8245989361365957,
+      "MeanReward": 277.79517260522664,
+      "MeanEpisodeLength": 357.892
+    },
+    {
+      "Condition": "B20",
+      "TrainingDropoutPercent": 20,
+      "EvalDropoutPercent": 100,
+      "MeanDestinationSuccess": 0.608,
+      "MeanVehicleCollision": 0.388,
+      "MeanAnyCollision": 0.388,
+      "MeanOffRoad": 0.004,
+      "MeanRouteCompletion": 0.8394983562234046,
+      "MeanReward": 304.2469302694962,
+      "MeanEpisodeLength": 365.06399999999996
+    }
+  ],
+  "output_directory": "C:\\Projects\\MetaDriveRL\\parallel_logs\\stage2_endpoint_reproduction_20260930_173739"
+}

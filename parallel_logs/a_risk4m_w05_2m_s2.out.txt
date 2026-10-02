@@ -1,0 +1,426 @@
+Using cpu device
+Wrapping the env in a DummyVecEnv.
+Logging to C:\Projects\MetaDriveRL\results\agent_a\a_risk4m_w05_2m_s2\logs
+
+Training a_risk4m_w05_2m_s2: 2,000,000 requested steps; CPU; no dropout; traffic-risk reward ON (weight=0.5, horizon=3s, distance=4m).
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 624         |
+|    ep_rew_mean          | 13.3        |
+| time/                   |             |
+|    fps                  | 245         |
+|    iterations           | 5           |
+|    time_elapsed         | 416         |
+|    total_timesteps      | 102400      |
+| train/                  |             |
+|    approx_kl            | 0.010696568 |
+|    clip_fraction        | 0.115       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.66       |
+|    explained_variance   | 0.00406     |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.205       |
+|    n_updates            | 40          |
+|    policy_gradient_loss | -0.00559    |
+|    std                  | 0.909       |
+|    value_loss           | 0.268       |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 475         |
+|    ep_rew_mean          | 48.2        |
+| time/                   |             |
+|    fps                  | 236         |
+|    iterations           | 10          |
+|    time_elapsed         | 865         |
+|    total_timesteps      | 204800      |
+| train/                  |             |
+|    approx_kl            | 0.014347911 |
+|    clip_fraction        | 0.155       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.37       |
+|    explained_variance   | 0.402       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.796       |
+|    n_updates            | 90          |
+|    policy_gradient_loss | -0.0107     |
+|    std                  | 0.781       |
+|    value_loss           | 1.36        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 312         |
+|    ep_rew_mean          | 111         |
+| time/                   |             |
+|    fps                  | 220         |
+|    iterations           | 15          |
+|    time_elapsed         | 1395        |
+|    total_timesteps      | 307200      |
+| train/                  |             |
+|    approx_kl            | 0.020506725 |
+|    clip_fraction        | 0.117       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.04       |
+|    explained_variance   | 0.334       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 26          |
+|    n_updates            | 140         |
+|    policy_gradient_loss | -0.00191    |
+|    std                  | 0.663       |
+|    value_loss           | 22          |
+-----------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 351        |
+|    ep_rew_mean          | 185        |
+| time/                   |            |
+|    fps                  | 211        |
+|    iterations           | 20         |
+|    time_elapsed         | 1938       |
+|    total_timesteps      | 409600     |
+| train/                  |            |
+|    approx_kl            | 0.01768298 |
+|    clip_fraction        | 0.125      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -1.82      |
+|    explained_variance   | 0.617      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 14.4       |
+|    n_updates            | 190        |
+|    policy_gradient_loss | 0.00224    |
+|    std                  | 0.598      |
+|    value_loss           | 42.2       |
+----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 260         |
+|    ep_rew_mean          | 119         |
+| time/                   |             |
+|    fps                  | 205         |
+|    iterations           | 25          |
+|    time_elapsed         | 2488        |
+|    total_timesteps      | 512000      |
+| train/                  |             |
+|    approx_kl            | 0.019285128 |
+|    clip_fraction        | 0.185       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.65       |
+|    explained_variance   | 0.455       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 16.3        |
+|    n_updates            | 240         |
+|    policy_gradient_loss | 0.004       |
+|    std                  | 0.552       |
+|    value_loss           | 53.2        |
+-----------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 320        |
+|    ep_rew_mean          | 181        |
+| time/                   |            |
+|    fps                  | 202        |
+|    iterations           | 30         |
+|    time_elapsed         | 3041       |
+|    total_timesteps      | 614400     |
+| train/                  |            |
+|    approx_kl            | 0.03086257 |
+|    clip_fraction        | 0.205      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -1.52      |
+|    explained_variance   | 0.707      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 17.7       |
+|    n_updates            | 290        |
+|    policy_gradient_loss | 0.00877    |
+|    std                  | 0.52       |
+|    value_loss           | 45.2       |
+----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 317         |
+|    ep_rew_mean          | 170         |
+| time/                   |             |
+|    fps                  | 198         |
+|    iterations           | 35          |
+|    time_elapsed         | 3611        |
+|    total_timesteps      | 716800      |
+| train/                  |             |
+|    approx_kl            | 0.021216933 |
+|    clip_fraction        | 0.169       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.4        |
+|    explained_variance   | 0.633       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 22.5        |
+|    n_updates            | 340         |
+|    policy_gradient_loss | 0.00308     |
+|    std                  | 0.49        |
+|    value_loss           | 58.5        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 303         |
+|    ep_rew_mean          | 181         |
+| time/                   |             |
+|    fps                  | 197         |
+|    iterations           | 40          |
+|    time_elapsed         | 4155        |
+|    total_timesteps      | 819200      |
+| train/                  |             |
+|    approx_kl            | 0.011548491 |
+|    clip_fraction        | 0.171       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.26       |
+|    explained_variance   | 0.779       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 26.1        |
+|    n_updates            | 390         |
+|    policy_gradient_loss | 0.00423     |
+|    std                  | 0.461       |
+|    value_loss           | 40          |
+-----------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 312        |
+|    ep_rew_mean          | 194        |
+| time/                   |            |
+|    fps                  | 195        |
+|    iterations           | 45         |
+|    time_elapsed         | 4714       |
+|    total_timesteps      | 921600     |
+| train/                  |            |
+|    approx_kl            | 0.08487161 |
+|    clip_fraction        | 0.167      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -1.17      |
+|    explained_variance   | 0.702      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 32.2       |
+|    n_updates            | 440        |
+|    policy_gradient_loss | 0.00573    |
+|    std                  | 0.447      |
+|    value_loss           | 57.6       |
+----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 335         |
+|    ep_rew_mean          | 223         |
+| time/                   |             |
+|    fps                  | 193         |
+|    iterations           | 50          |
+|    time_elapsed         | 5284        |
+|    total_timesteps      | 1024000     |
+| train/                  |             |
+|    approx_kl            | 0.013900608 |
+|    clip_fraction        | 0.143       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.06       |
+|    explained_variance   | 0.735       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 24.9        |
+|    n_updates            | 490         |
+|    policy_gradient_loss | 0.00343     |
+|    std                  | 0.426       |
+|    value_loss           | 49.6        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 330         |
+|    ep_rew_mean          | 227         |
+| time/                   |             |
+|    fps                  | 192         |
+|    iterations           | 55          |
+|    time_elapsed         | 5838        |
+|    total_timesteps      | 1126400     |
+| train/                  |             |
+|    approx_kl            | 0.009219599 |
+|    clip_fraction        | 0.136       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -0.961      |
+|    explained_variance   | 0.737       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 19          |
+|    n_updates            | 540         |
+|    policy_gradient_loss | 0.00156     |
+|    std                  | 0.407       |
+|    value_loss           | 49.5        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 324         |
+|    ep_rew_mean          | 210         |
+| time/                   |             |
+|    fps                  | 191         |
+|    iterations           | 60          |
+|    time_elapsed         | 6407        |
+|    total_timesteps      | 1228800     |
+| train/                  |             |
+|    approx_kl            | 0.012094669 |
+|    clip_fraction        | 0.189       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -0.858      |
+|    explained_variance   | 0.728       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 20.8        |
+|    n_updates            | 590         |
+|    policy_gradient_loss | 0.00716     |
+|    std                  | 0.392       |
+|    value_loss           | 54.9        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 307         |
+|    ep_rew_mean          | 196         |
+| time/                   |             |
+|    fps                  | 191         |
+|    iterations           | 65          |
+|    time_elapsed         | 6964        |
+|    total_timesteps      | 1331200     |
+| train/                  |             |
+|    approx_kl            | 0.019488718 |
+|    clip_fraction        | 0.146       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -0.765      |
+|    explained_variance   | 0.759       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 19.9        |
+|    n_updates            | 640         |
+|    policy_gradient_loss | 0.00247     |
+|    std                  | 0.38        |
+|    value_loss           | 46.8        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 292         |
+|    ep_rew_mean          | 192         |
+| time/                   |             |
+|    fps                  | 190         |
+|    iterations           | 70          |
+|    time_elapsed         | 7517        |
+|    total_timesteps      | 1433600     |
+| train/                  |             |
+|    approx_kl            | 0.016442304 |
+|    clip_fraction        | 0.18        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -0.726      |
+|    explained_variance   | 0.719       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 24.9        |
+|    n_updates            | 690         |
+|    policy_gradient_loss | 0.00634     |
+|    std                  | 0.373       |
+|    value_loss           | 51          |
+-----------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 315        |
+|    ep_rew_mean          | 224        |
+| time/                   |            |
+|    fps                  | 190        |
+|    iterations           | 75         |
+|    time_elapsed         | 8083       |
+|    total_timesteps      | 1536000    |
+| train/                  |            |
+|    approx_kl            | 0.04446561 |
+|    clip_fraction        | 0.22       |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -0.671     |
+|    explained_variance   | 0.785      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 20.6       |
+|    n_updates            | 740        |
+|    policy_gradient_loss | 0.0124     |
+|    std                  | 0.366      |
+|    value_loss           | 45.2       |
+----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 311         |
+|    ep_rew_mean          | 209         |
+| time/                   |             |
+|    fps                  | 189         |
+|    iterations           | 80          |
+|    time_elapsed         | 8644        |
+|    total_timesteps      | 1638400     |
+| train/                  |             |
+|    approx_kl            | 0.023508467 |
+|    clip_fraction        | 0.173       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -0.565      |
+|    explained_variance   | 0.745       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 15.9        |
+|    n_updates            | 790         |
+|    policy_gradient_loss | 0.00412     |
+|    std                  | 0.352       |
+|    value_loss           | 43.3        |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 282         |
+|    ep_rew_mean          | 184         |
+| time/                   |             |
+|    fps                  | 189         |
+|    iterations           | 85          |
+|    time_elapsed         | 9207        |
+|    total_timesteps      | 1740800     |
+| train/                  |             |
+|    approx_kl            | 0.007828844 |
+|    clip_fraction        | 0.13        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -0.522      |
+|    explained_variance   | 0.695       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 23.4        |
+|    n_updates            | 840         |
+|    policy_gradient_loss | 0.00168     |
+|    std                  | 0.348       |
+|    value_loss           | 64.8        |
+-----------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 326        |
+|    ep_rew_mean          | 222        |
+| time/                   |            |
+|    fps                  | 188        |
+|    iterations           | 90         |
+|    time_elapsed         | 9778       |
+|    total_timesteps      | 1843200    |
+| train/                  |            |
+|    approx_kl            | 0.02238189 |
+|    clip_fraction        | 0.156      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -0.388     |
+|    explained_variance   | 0.723      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 31.8       |
+|    n_updates            | 890        |
+|    policy_gradient_loss | 0.00393    |
+|    std                  | 0.332      |
+|    value_loss           | 54.8       |
+----------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 332        |
+|    ep_rew_mean          | 254        |
+| time/                   |            |
+|    fps                  | 187        |
+|    iterations           | 95         |
+|    time_elapsed         | 10353      |
+|    total_timesteps      | 1945600    |
+| train/                  |            |
+|    approx_kl            | 0.00974614 |
+|    clip_fraction        | 0.184      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -0.354     |
+|    explained_variance   | 0.762      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 16.6       |
+|    n_updates            | 940        |
+|    policy_gradient_loss | 0.0103     |
+|    std                  | 0.327      |
+|    value_loss           | 46.9       |
+----------------------------------------
+
+Status: complete | Actual steps: 2,007,040 | Elapsed: 10708.2s
+Run saved: C:\Projects\MetaDriveRL\results\agent_a\a_risk4m_w05_2m_s2

@@ -1,0 +1,5 @@
+Starting a_whitefix_original_s2_repro_r1 at 09/28/2026 09:50:24
+COMPLETE: a_whitefix_original_s2_repro_r1 at 09/28/2026 12:56:33
+Starting a_whitefix_original_s2_repro_r2 at 09/28/2026 12:56:33
+COMPLETE: a_whitefix_original_s2_repro_r2 at 09/28/2026 16:07:05
+BOTH EXPERIMENTS COMPLETE

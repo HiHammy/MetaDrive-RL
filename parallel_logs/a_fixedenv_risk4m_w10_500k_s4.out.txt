@@ -1,0 +1,118 @@
+Using cpu device
+Wrapping the env in a DummyVecEnv.
+Logging to C:\Projects\MetaDriveRL\results\agent_a\a_fixedenv_risk4m_w10_500k_s4\logs
+
+Training a_fixedenv_risk4m_w10_500k_s4: 500,000 requested steps; CPU; no dropout; traffic-risk reward ON (weight=1, horizon=3s, distance=4m).
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 912         |
+|    ep_rew_mean          | 15.6        |
+| time/                   |             |
+|    fps                  | 224         |
+|    iterations           | 5           |
+|    time_elapsed         | 455         |
+|    total_timesteps      | 102400      |
+| train/                  |             |
+|    approx_kl            | 0.014166465 |
+|    clip_fraction        | 0.183       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.67       |
+|    explained_variance   | 0.292       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.024       |
+|    n_updates            | 40          |
+|    policy_gradient_loss | -0.0144     |
+|    std                  | 0.916       |
+|    value_loss           | 0.0899      |
+-----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 562         |
+|    ep_rew_mean          | 31.6        |
+| time/                   |             |
+|    fps                  | 223         |
+|    iterations           | 10          |
+|    time_elapsed         | 915         |
+|    total_timesteps      | 204800      |
+| train/                  |             |
+|    approx_kl            | 0.011019888 |
+|    clip_fraction        | 0.132       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.37       |
+|    explained_variance   | 0.773       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.386       |
+|    n_updates            | 90          |
+|    policy_gradient_loss | -0.00769    |
+|    std                  | 0.789       |
+|    value_loss           | 0.815       |
+-----------------------------------------
+------------------------------------------
+| rollout/                |              |
+|    ep_len_mean          | 490          |
+|    ep_rew_mean          | 167          |
+| time/                   |              |
+|    fps                  | 213          |
+|    iterations           | 15           |
+|    time_elapsed         | 1442         |
+|    total_timesteps      | 307200       |
+| train/                  |              |
+|    approx_kl            | 0.0076533062 |
+|    clip_fraction        | 0.104        |
+|    clip_range           | 0.2          |
+|    entropy_loss         | -2.09        |
+|    explained_variance   | 0.241        |
+|    learning_rate        | 0.0003       |
+|    loss                 | 41           |
+|    n_updates            | 140          |
+|    policy_gradient_loss | -0.000517    |
+|    std                  | 0.684        |
+|    value_loss           | 40.2         |
+------------------------------------------
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 407        |
+|    ep_rew_mean          | 194        |
+| time/                   |            |
+|    fps                  | 197        |
+|    iterations           | 20         |
+|    time_elapsed         | 2074       |
+|    total_timesteps      | 409600     |
+| train/                  |            |
+|    approx_kl            | 0.03800977 |
+|    clip_fraction        | 0.13       |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -1.84      |
+|    explained_variance   | 0.606      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 27         |
+|    n_updates            | 190        |
+|    policy_gradient_loss | 0.00177    |
+|    std                  | 0.602      |
+|    value_loss           | 39.4       |
+----------------------------------------
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 425         |
+|    ep_rew_mean          | 246         |
+| time/                   |             |
+|    fps                  | 186         |
+|    iterations           | 25          |
+|    time_elapsed         | 2747        |
+|    total_timesteps      | 512000      |
+| train/                  |             |
+|    approx_kl            | 0.011457263 |
+|    clip_fraction        | 0.129       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -1.59       |
+|    explained_variance   | 0.833       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 11.9        |
+|    n_updates            | 240         |
+|    policy_gradient_loss | 0.00203     |
+|    std                  | 0.533       |
+|    value_loss           | 24.9        |
+-----------------------------------------
+
+Status: complete | Actual steps: 512,000 | Elapsed: 2753.6s
+Run saved: C:\Projects\MetaDriveRL\results\agent_a\a_fixedenv_risk4m_w10_500k_s4

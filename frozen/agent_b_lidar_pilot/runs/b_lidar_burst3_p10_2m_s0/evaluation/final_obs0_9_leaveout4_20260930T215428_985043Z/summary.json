@@ -1,0 +1,13 @@
+{
+  "episodes": 50,
+  "success_rate": 0.48,
+  "vehicle_collision_rate": 0.38,
+  "any_collision_rate": 0.38,
+  "off_road_rate": 0.14,
+  "mean_route_completion": 0.732005644564769,
+  "mean_episode_reward": 254.871539921033,
+  "mean_episode_length": 327.34,
+  "truncation_rate": 0.0,
+  "leave_out_index": 4,
+  "feature_label": "current_steering"
+}

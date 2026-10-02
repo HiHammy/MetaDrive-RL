@@ -1,0 +1,142 @@
+[
+  {
+    "condition": "B10",
+    "seed": 0,
+    "run": "b_lidar_burst3_p10_2m_s0",
+    "checkpoint_sha256": "c00020c62fa81408f9b27ceb455786c3e95049e92be9d180b9ff8f081876e06a",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B10",
+    "seed": 1,
+    "run": "b_lidar_burst3_p10_2m_s1",
+    "checkpoint_sha256": "ecd650fcf71bd857379e3d45b9980c444d28f1603b0d06c678329daeeaea9a30",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B10",
+    "seed": 2,
+    "run": "b_lidar_burst3_p10_2m_s2",
+    "checkpoint_sha256": "5266109a60071cdddcbc4bf11635a7fa24733bf0a4063d44e8cfe67327f8ea38",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B10",
+    "seed": 3,
+    "run": "b_lidar_burst3_p10_2m_s3",
+    "checkpoint_sha256": "115072bb78f3c84744785c205af976cf3e17001a4e09a3e2898b12340b12df64",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B10",
+    "seed": 4,
+    "run": "b_lidar_burst3_p10_2m_s4",
+    "checkpoint_sha256": "8a927d80f6d85f808ee43589389402a5605ecc68abf205e270a0be71d9be9e21",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B20",
+    "seed": 0,
+    "run": "b_lidar_burst3_p20_2m_s0",
+    "checkpoint_sha256": "91b0bfc62e18e150b1fb2407a891f6e31f48675c64ed1c92bc316560ba4a1b56",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B20",
+    "seed": 1,
+    "run": "b_lidar_burst3_p20_2m_s1",
+    "checkpoint_sha256": "dd077f3ecf5deb73e54f862d5f202f99868b8933c21c40cf21ef384758363d7f",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B20",
+    "seed": 2,
+    "run": "b_lidar_burst3_p20_2m_s2",
+    "checkpoint_sha256": "3de8ba1abb6f76dfccae7308906e63115e90b4f8a78ed456da47e816acbc7ad6",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B20",
+    "seed": 3,
+    "run": "b_lidar_burst3_p20_2m_s3",
+    "checkpoint_sha256": "dabdcd7061ec952053d4f224e0f54769abc4633eeb1e97bb6ca6c7635a221949",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  },
+  {
+    "condition": "B20",
+    "seed": 4,
+    "run": "b_lidar_burst3_p20_2m_s4",
+    "checkpoint_sha256": "dc6db4bce57d1410fd67b6c2bf32c285802d7374c8bd4dca651439d0ddd11093",
+    "validation": [
+      1000,
+      50
+    ],
+    "test_reserved": [
+      2000,
+      100
+    ]
+  }
+]

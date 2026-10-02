@@ -1,0 +1,13 @@
+{
+  "episodes": 50,
+  "success_rate": 0.58,
+  "vehicle_collision_rate": 0.38,
+  "any_collision_rate": 0.38,
+  "off_road_rate": 0.04,
+  "mean_route_completion": 0.8181995813297818,
+  "mean_episode_reward": 286.5134304267351,
+  "mean_episode_length": 370.42,
+  "truncation_rate": 0.0,
+  "leave_out_index": 6,
+  "feature_label": "previous_action_1"
+}

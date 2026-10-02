@@ -1,0 +1,17 @@
+{
+  "episodes": 3,
+  "success_rate": 0.6666666666666666,
+  "vehicle_collision_rate": 0.3333333333333333,
+  "any_collision_rate": 0.3333333333333333,
+  "off_road_rate": 0.0,
+  "mean_route_completion": 0.9407961100156671,
+  "mean_episode_reward": 270.607439232521,
+  "mean_episode_length": 388.0,
+  "truncation_rate": 0.0,
+  "leave_out_index": 4,
+  "feature_label": "current_steering",
+  "smoke_audit": {
+    "policy_inputs_checked": 1164,
+    "mask_semantics_passed": true
+  }
+}

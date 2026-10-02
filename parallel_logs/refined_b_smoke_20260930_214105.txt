@@ -1,0 +1,36 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20260930214105
+Username: DESKTOP-ROTI9R9\Michael
+RunAs User: DESKTOP-ROTI9R9\Michael
+Configuration Name: 
+Machine: DESKTOP-ROTI9R9 (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\Michael\AppData\Local\Programs\Microsoft VS Code\04c0d99f4f\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 19220
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\parallel_logs\refined_b_smoke_20260930_214105.txt
+=== 1/4 Lane-state wrapper preflight ===
+      reset/terminal handling works
+      approximate 30% target: observed 29.74%
+=== 2/4 One-rollout refined Agent B smoke training ===
+
+=== 3/4 Clean validation smoke ===
+
+=== 4/4 Matched 30% lane-state validation smoke ===
+
+
+PASS: refined Agent B end-to-end smoke completed
+Run: .\results\agent_b\b_lane12_burst3_p30_smoke_s0
+Log: .\parallel_logs\refined_b_smoke_20260930_214105.txt
+**********************
+Windows PowerShell transcript end
+End time: 20260930214251
+**********************

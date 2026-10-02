@@ -1,0 +1,26 @@
+{
+  "episodes": 5,
+  "success_rate": 0.0,
+  "vehicle_collision_rate": 0.0,
+  "any_collision_rate": 1.0,
+  "off_road_rate": 1.0,
+  "mean_route_completion": 0.016098795738039295,
+  "mean_episode_reward": -4.133996319881898,
+  "mean_episode_length": 10.0,
+  "truncation_rate": 0.0,
+  "condition": "nav_only",
+  "condition_definition": {
+    "description": "Zero 0:9 and 19:275; preserve 9:19",
+    "preserved": [
+      "9:19"
+    ],
+    "zeroed": [
+      "0:9",
+      "19:275"
+    ]
+  },
+  "smoke_audit": {
+    "policy_inputs_checked": 50,
+    "mask_semantics_passed": true
+  }
+}

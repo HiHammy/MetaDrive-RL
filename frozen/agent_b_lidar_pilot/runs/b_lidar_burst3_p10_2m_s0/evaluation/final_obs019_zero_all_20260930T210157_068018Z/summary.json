@@ -1,0 +1,23 @@
+{
+  "episodes": 5,
+  "success_rate": 0.0,
+  "vehicle_collision_rate": 0.0,
+  "any_collision_rate": 1.0,
+  "off_road_rate": 1.0,
+  "mean_route_completion": 0.0184687458697824,
+  "mean_episode_reward": -3.2536136590089284,
+  "mean_episode_length": 20.2,
+  "truncation_rate": 0.0,
+  "condition": "zero_all",
+  "condition_definition": {
+    "description": "Zero complete observation 0:275",
+    "preserved": [],
+    "zeroed": [
+      "0:275"
+    ]
+  },
+  "smoke_audit": {
+    "policy_inputs_checked": 101,
+    "mask_semantics_passed": true
+  }
+}

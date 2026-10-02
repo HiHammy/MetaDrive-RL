@@ -1,0 +1,22 @@
+{
+  "episodes": 50,
+  "success_rate": 0.0,
+  "vehicle_collision_rate": 0.0,
+  "any_collision_rate": 1.0,
+  "off_road_rate": 1.0,
+  "mean_route_completion": 0.021761347023528478,
+  "mean_episode_reward": -3.129285903446763,
+  "mean_episode_length": 16.96,
+  "truncation_rate": 0.0,
+  "condition": "nav_only",
+  "condition_definition": {
+    "description": "Zero 0:9 and 19:275; preserve 9:19",
+    "preserved": [
+      "9:19"
+    ],
+    "zeroed": [
+      "0:9",
+      "19:275"
+    ]
+  }
+}

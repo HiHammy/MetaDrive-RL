@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "run": "b_lidar_burst3_p20_2m_s0",
+  "checkpoint": "C:\\Projects\\MetaDriveRL\\results\\agent_b\\b_lidar_burst3_p20_2m_s0\\checkpoints\\final.zip",
+  "checkpoint_sha256": "91b0bfc62e18e150b1fb2407a891f6e31f48675c64ed1c92bc316560ba4a1b56",
+  "dropout_fraction": 1.0,
+  "dropout_burst": 3,
+  "dropout_seed_base": 2000033,
+  "validation_scenarios": [
+    1000,
+    1004
+  ],
+  "observation_layout": {
+    "total": 275,
+    "preserved_state_nav_and_nearby": "0:35",
+    "raw_lidar": "35:275"
+  },
+  "policy_inputs_checked": 1944,
+  "wrapper_policy_decisions": 1944,
+  "wrapper_masked_decisions": 1944,
+  "wrapper_masked_fraction": 1.0,
+  "all_preserved_0_35_exact": true,
+  "all_policy_lidar_zero": true,
+  "all_whole_observation_exact_raw": false,
+  "action_sensitivity": {
+    "policy_inputs_with_changed_action": 1944,
+    "fraction_with_changed_action": 1.0,
+    "mean_max_abs_action_difference": 0.09872506536905551,
+    "max_abs_action_difference_seen": 0.715766429901123
+  },
+  "source_sha256": {
+    "agent_b_config.py": "27321f1672fb475d498d4f7f60ed3900cf2c57898dc35f8d0892bd2685c16d77",
+    "agent_b_env.py": "27f5b02bb0eda3ec266c290f3f791ec6fcef5d70b6cf92f0cd3eddd595389f0b",
+    "sensor_dropout.py": "b4c657e995a81e3c357b1f75ab47a8cd9a8191dd098851960bcafb407790caa8",
+    "evaluate_agent_b.py": "737f0fbdb106166db7ec1bcd64fc085c360dc2e37b82fa1bce436abd0a55a6d3",
+    "verify_dropout_pipeline.py": "6f2185cc04828736bec2de60bc10dcfc16859fddd4a8db1e17a36a54a3e2fbdf"
+  },
+  "versions": {
+    "python": "3.11.2",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "packages": {
+      "metadrive-simulator": "0.4.3",
+      "stable-baselines3": "2.5.0",
+      "gymnasium": "1.0.0",
+      "torch": "2.5.1+cu121",
+      "numpy": "2.4.6"
+    }
+  }
+}
