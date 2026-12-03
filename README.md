@@ -3,7 +3,8 @@
 
 | 📄 **FINAL PROJECT PAPER** | 🎥 **PROJECT VIDEO DEMO** |
 | :---: | :---: |
-| ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[▶️ WATCH ON YOUTUBE ▶️]([https://youtube.com](https://www.youtube.com/watch?v=Cj8V-b_x1pM))** |
+| ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[▶️ WATCH ON YOUTUBE ◀️](https://youtube.com)** |
+
 
 </div>
 
