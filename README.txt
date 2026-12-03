@@ -1,0 +1,1 @@
+Agent C random-mask before/after action audit. Extract in C:\Projects\MetaDriveRL and run python -m agent_random.diagnose_random_collapse_actions --episodes 10. Read-only checkpoints; creates new timestamped CSVs.

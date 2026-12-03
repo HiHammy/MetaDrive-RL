@@ -1,0 +1,22 @@
+{
+  "run_dir": "C:\\Projects\\MetaDriveRL\\frozen\\agent_b_lidar_pilot\\runs\\b_lidar_burst3_p20_2m_s2",
+  "episodes_per_condition": 25,
+  "selected_steps": [
+    102400,
+    143360,
+    184320,
+    225280,
+    266240,
+    307200,
+    348160,
+    389120,
+    430080,
+    471040,
+    491520
+  ],
+  "conditions": {
+    "clean": "no masking",
+    "lidar100": "obs[35:275] = 0.0",
+    "lidar100_plus12": "obs[35:275] = 0.0; obs[1] = obs[2] = 0.5"
+  }
+}

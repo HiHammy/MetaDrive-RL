@@ -2239,3 +2239,612 @@ Before beginning Agent C, the refined Agent B experiment should be treated as fr
 
 Agent C should then use the same finalized corruption process so that the B-versus-C comparison changes recurrence/memory rather than changing the observation corruption itself.
 
+
+# November 8, 2026 — LiDAR Gaussian-Noise Robustness and Policy-Sensitivity Investigation
+
+## Background and Motivation
+
+The earlier Agent B experiments revealed an important weakness in how we were interpreting sensor robustness.
+
+Our original LiDAR-dropout experiments (B10 and B20) showed that PPO agents trained with intermittent LiDAR dropout could maintain substantial driving performance even when the entire 240-dimensional LiDAR block was removed during evaluation.
+
+Subsequent observation-ablation experiments revealed that much of this behavior could be supported by just two simulator-provided lane-state features:
+
+- **Index 1:** right road-boundary distance
+- **Index 2:** heading error relative to the reference lane
+
+These findings suggested that the agents were learning an alternative lane-following strategy rather than necessarily developing robust obstacle perception.
+
+This was an important distinction because the project aims to study robustness under incomplete observations, not merely an agent's ability to exploit alternative simulator-provided features.
+
+We subsequently developed the refined Agent B, which was trained with intermittent paired dropout of indices 1 and 2 instead of LiDAR dropout. That experiment demonstrated improved robustness relative to Agent A when those lane-state features were unavailable.
+
+However, the earlier LiDAR findings raised an additional question:
+
+**Would introducing realistic measurement noise into LiDAR, rather than removing it completely, reveal a more meaningful difference in how Agent A and refined Agent B use their sensor observations?**
+
+The November 8 investigation addressed this question through Gaussian-noise evaluation, policy-action sensitivity testing, and complete LiDAR replacement diagnostics.
+
+---
+
+## 1. Experimental Objective
+
+The investigation had three primary objectives:
+
+1. Determine whether Gaussian noise applied to LiDAR distance measurements significantly changes destination success, route completion, or failure behavior.
+2. Determine whether the policies respond directly to changes in LiDAR observations, independent of the resulting driving trajectories.
+3. Distinguish limited sensitivity to measurement noise from complete independence from LiDAR.
+
+These experiments were exploratory diagnostics. They did not constitute a new Agent B training configuration.
+
+**No Agent A or Agent B weights were modified or retrained.**
+
+---
+
+## 2. Observation Representation
+
+The existing MetaDrive observation remained 275-dimensional:
+
+| Observation indices | Information |
+|---|---|
+| `0:19` | Ego vehicle, lane-state, and navigation features |
+| `19:35` | Four nearby-vehicle observation slots |
+| `35:275` | 240 normalized LiDAR distance measurements |
+
+LiDAR was configured with 240 beams and a maximum sensing range of 50 meters.
+
+The normalized LiDAR measurements range from 0 to 1:
+
+- Values near `0.0` indicate very short measured distances.
+- Values near `1.0` represent the maximum sensing range.
+- A value of `1.0` is consistent with no closer obstacle return within the configured range.
+
+The refined Agent B's existing lane-state dropout was preserved throughout the controlled evaluation:
+
+- Masked indices: `[1, 2]`
+- Mask value: `0.5`
+- Training/evaluation dropout target: 30% of policy decisions
+- Dropout burst length: 3 consecutive policy decisions
+
+All other observation channels remained available unless specifically modified by the LiDAR diagnostic.
+
+---
+
+## 3. Initial Gaussian-Noise Implementation
+
+A separate wrapper, `lidar_gaussian_noise.py`, was introduced to perturb the LiDAR portion of the observation.
+
+The Gaussian perturbation was defined in physical distance units and converted to normalized observation units:
+
+\[
+\epsilon \sim \mathcal{N}\left(0,\left(\frac{\sigma_m}{50}\right)^2\right)
+\]
+
+The resulting LiDAR reading was clipped to the valid normalized interval `[0, 1]`.
+
+The implementation was tested to verify:
+
+- Zero noise preserved the original observation.
+- Identical random seeds produced reproducible noise.
+- Non-LiDAR observation indices remained unchanged.
+- LiDAR values remained within the expected range.
+- New noise was sampled as the agent received successive observations.
+
+All synthetic wrapper tests passed.
+
+A subsequent integration smoke test using frozen Agent B also passed. Both the lane-state dropout wrapper and Gaussian LiDAR wrapper operated together during real MetaDrive policy execution.
+
+### Unexpected Clipping Behavior
+
+The first real MetaDrive smoke test applied Gaussian noise with:
+
+`sigma = 2.5 meters`
+
+It produced a LiDAR clipping fraction of approximately:
+
+`50.12%`
+
+This initially appeared unusually high.
+
+Further inspection showed that approximately 98.93% of clean LiDAR readings in that short test were already equal to `1.0`.
+
+Because these readings were at the maximum normalized sensing distance, positive Gaussian noise immediately pushed them beyond the permitted interval and caused clipping.
+
+Negative Gaussian noise, however, reduced those maximum-range values below `1.0`, creating apparent closer returns where the clean observation reported none.
+
+Therefore, the initial full-beam Gaussian wrapper did more than perturb existing detected distances.
+
+It also generated apparent returns in previously empty beams.
+
+This behavior could represent a synthetic false-detection disturbance, but it should not be confused with ordinary measurement noise on detected objects.
+
+---
+
+## 4. LiDAR Return-Distribution Audit
+
+Before modifying the noise model, we examined clean LiDAR measurements across five validation scenarios:
+
+`1000, 1003, 1010, 1020, 1040`
+
+The audit used frozen Agent B, with a maximum of 200 driving decisions per scenario.
+
+### Results
+
+| Measurement | Result |
+|---|---:|
+| Scenarios evaluated | 5 |
+| LiDAR observations collected | 951 |
+| Individual LiDAR measurements | 228,240 |
+| Measurements at maximum range | 97.35% |
+| Measurements indicating closer returns | 2.65% |
+| Scans containing at least one closer return | 88.96% |
+| Mean distance among closer returns | 24.76 m |
+
+These results established that the tested driving scenarios were dominated by maximum-range LiDAR readings.
+
+However, almost 89% of scans still contained at least one closer return, meaning the smaller subset of valid detections could still contain useful obstacle information.
+
+This motivated a second, more specifically defined corruption model.
+
+---
+
+## 5. Valid-Return-Only Gaussian Noise
+
+A new wrapper was created:
+
+`agent_b/lidar_gaussian_valid_returns.py`
+
+Unlike the original full-beam Gaussian implementation, the new wrapper applied Gaussian noise only to LiDAR beams whose clean normalized reading was less than `1.0`.
+
+Maximum-range readings were preserved.
+
+For detected returns, the implementation:
+
+1. Sampled Gaussian noise in meters.
+2. Converted the noise to normalized distance units using the 50-meter LiDAR range.
+3. Added noise to the detected distance.
+4. Clipped the result to `[0, 1]`.
+
+A sufficiently large positive perturbation could still clip a detected return to the maximum range. Therefore, the model was not perfectly unbiased after clipping.
+
+Nevertheless, it avoided the original wrapper's systematic creation of artificial shorter-range returns from maximum-range readings.
+
+### Verification
+
+The valid-return wrapper passed tests confirming that:
+
+- A valid 275-dimensional observation was returned.
+- Non-LiDAR features remained unchanged.
+- Maximum-range beams remained unchanged.
+- Detected returns received Gaussian perturbations.
+
+The original full-beam wrapper was preserved separately rather than overwritten.
+
+The two implementations represent different synthetic sensor-disturbance models.
+
+---
+
+## 6. Frozen Agent A/B Evaluation Protocol
+
+The main Gaussian robustness evaluation compared:
+
+**Agent A:** frozen clean-trained feed-forward PPO.
+
+**Agent B:** frozen refined feed-forward PPO trained with 30% paired lane-state dropout.
+
+For the exploratory evaluation, both used training seed 0.
+
+The same original validation scenarios were used:
+
+`1000–1009`
+
+The Gaussian-noise standard deviations were:
+
+`0.0, 2.5, 5.0, 10.0 meters`
+
+Both agents were evaluated with 30% paired lane-state dropout, using:
+
+- Mask indices `[1, 2]`
+- Mask value `0.5`
+- Burst length `3`
+- Lane-state dropout RNG seed: `2000033 + scenario_seed`
+- Gaussian-noise RNG seed: `3000033 + scenario_seed`
+- Deterministic PPO action selection
+
+The original frozen environment configurations were checked for equality.
+
+### Zero-Noise Baseline Reproduction
+
+Before accepting the Gaussian-noise results, all 20 zero-noise episodes were checked against their corresponding archived evaluation records.
+
+The checks included:
+
+- Destination success
+- Vehicle collision and off-road outcomes
+- Episode length
+- Route completion
+- Episode reward
+- Lane-state masking counts
+
+**All 20 zero-noise episodes reproduced the archived baseline results.**
+
+This verified that adding the new wrapper did not unintentionally change the original evaluation behavior when Gaussian noise was disabled.
+
+The completed experiment contained:
+
+`2 agents × 10 scenarios × 4 noise levels = 80 episodes`
+
+All 80 evaluations completed.
+
+Only validation scenarios were used. The reserved final-test scenarios `2000–2099` remained untouched.
+
+---
+
+## 7. Gaussian-Noise Evaluation Results
+
+### Destination Success and Route Completion
+
+| Gaussian σ | Agent A success | Agent B success | A mean route | B mean route |
+|---|---:|---:|---:|---:|
+| 0 m | 2/10 | 6/10 | 56.1% | 84.6% |
+| 2.5 m | 2/10 | 6/10 | 55.8% | 84.7% |
+| 5 m | 2/10 | 7/10 | 55.8% | 86.2% |
+| 10 m | 2/10 | 6/10 | 56.4% | 84.9% |
+
+### Interpretation
+
+Increasing Gaussian noise did not produce a meaningful deterioration in success rate for either policy over these ten scenarios.
+
+Agent A succeeded in the same two scenarios at every noise level.
+
+Agent B succeeded in six scenarios at zero noise, six scenarios at 2.5 meters, seven scenarios at 5 meters, and six scenarios at 10 meters.
+
+The sole success-status change involved Agent B on validation scenario 1000.
+
+At zero noise, Agent B collided with another vehicle after approximately 85.35% route completion.
+
+At 5-meter Gaussian noise, Agent B instead reached the destination at approximately 98.3% route completion.
+
+However, the improvement disappeared at 10-meter noise.
+
+This should not be interpreted as evidence that Gaussian noise improves PPO performance. The altered observations likely changed the resulting control trajectory, and the favorable result occurred in only one scenario.
+
+The observed differences were too small and inconsistent to establish a Gaussian-noise robustness advantage.
+
+### Noise Clipping
+
+The fraction of perturbed detected returns that required clipping increased with noise magnitude.
+
+| Gaussian σ | Agent A clipped valid returns | Agent B clipped valid returns |
+|---|---:|---:|
+| 2.5 m | 1.8% | 3.5% |
+| 5 m | 4.9% | 8.7% |
+| 10 m | 12.6% | 17.2% |
+
+These values are calculated from the total valid-return and clipping counts across episodes for each condition.
+
+At larger standard deviations, the effective measurement corruption becomes increasingly influenced by clipping rather than following an unrestricted Gaussian distribution.
+
+Another instrumentation detail is that the σ = 0 branch records zero perturbed returns because it bypasses noise-processing counters. This does not mean that no obstacles were detected.
+
+---
+
+## 8. Policy Action-Sensitivity Investigation
+
+Because Gaussian noise had little effect on completed driving episodes, we investigated whether the neural network itself was sensitive to the noisy measurements.
+
+This required separating the immediate action response from changes in future driving trajectories.
+
+### Method
+
+Each frozen policy drove using its original clean LiDAR observations, while the 30% paired lane-state dropout remained active.
+
+At each policy decision, we computed two actions:
+
+- The action predicted from the original observation.
+- The counterfactual action predicted after introducing Gaussian noise into the same observation.
+
+Only the original clean action was executed in MetaDrive.
+
+The counterfactual noisy action was recorded but not executed.
+
+Therefore, the comparison isolated immediate policy sensitivity while keeping the underlying executed driving trajectory unchanged.
+
+The diagnostic again used scenarios `1000–1009`, with noise levels:
+
+`2.5, 5.0, 10.0 meters`
+
+### Data Collected
+
+- Agent A: 2,573 unique policy decisions
+- Agent B: 3,946 unique policy decisions
+- Three Gaussian-noise conditions per decision
+- Total paired action comparisons: 19,557
+
+All 20 clean trajectories reproduced their archived baseline outcomes.
+
+### Mean Absolute Steering Changes
+
+| Gaussian σ | Agent A | Agent B |
+|---|---:|---:|
+| 2.5 m | 0.00323 | 0.00323 |
+| 5 m | 0.00633 | 0.00622 |
+| 10 m | 0.01206 | 0.01179 |
+
+Changes generally increased with the Gaussian-noise standard deviation, as expected.
+
+However, the average immediate steering response remained small.
+
+At σ = 10 meters:
+
+- Agent A changed at least one action component by more than 0.05 on 1.9% of decisions.
+- Agent B changed at least one action component by more than 0.05 on 3.1% of decisions.
+
+The effect on longitudinal action was even smaller.
+
+### Effect of Lane-State Dropout
+
+At σ = 10 meters, Agent B's mean absolute steering change was:
+
+- Lane-state available: `0.01148`
+- Lane-state masked: `0.01253`
+
+The policy appeared slightly more sensitive to noisy LiDAR when indices 1 and 2 were masked.
+
+However, the difference was modest and was not sufficient to establish a statistically meaningful interaction.
+
+### Longitudinal Action Saturation
+
+An additional finding was that both frozen policies commanded maximum forward action on the overwhelming majority of clean-trajectory decisions:
+
+- Agent A: `100.00%`
+- Agent B: `99.27%`
+
+This helps explain the negligible longitudinal action changes under Gaussian noise.
+
+It does not necessarily imply maximum physical vehicle speed, because the environment applies its own vehicle dynamics and speed constraints.
+
+### Interpretation
+
+The action-sensitivity diagnostic supported the episode-level finding:
+
+**For the tested trajectories, valid-return Gaussian LiDAR noise generally produced only small immediate changes in policy behavior.**
+
+Nevertheless, these results did not establish that the policies ignored LiDAR altogether.
+
+A stronger diagnostic was therefore performed.
+
+---
+
+## 9. Complete LiDAR Replacement Diagnostic
+
+The final investigation tested whether the policies responded to more severe changes in LiDAR observations.
+
+Two counterfactual interventions were implemented.
+
+### Condition A — No-Return Replacement
+
+All 240 LiDAR measurements were replaced with:
+
+`1.0`
+
+This intervention removed all closer obstacle returns from the policy's LiDAR observation, replacing them with maximum-range readings.
+
+It represented complete suppression of LiDAR obstacle detections, not necessarily a realistic physical sensor failure.
+
+### Condition B — All-Near Replacement
+
+All 240 LiDAR measurements were replaced with:
+
+`0.0`
+
+This represented an extreme artificial observation in which every beam reported a near-zero distance.
+
+It was explicitly treated as an out-of-distribution stress test, not a realistic missing-sensor model.
+
+### Evaluation Method
+
+The same ten validation scenarios and frozen Agent A/B seed-0 checkpoints were used.
+
+Only the original clean-policy actions were executed.
+
+Both replacement interventions were used exclusively to compute counterfactual actions on the same observations.
+
+All 20 clean driving episodes again reproduced their baseline outcomes.
+
+### Results
+
+| Intervention | Agent A mean steering change | Agent B mean steering change |
+|---|---:|---:|
+| All LiDAR = `1.0` | 0.04865 | 0.03238 |
+| All LiDAR = `0.0` | 0.73329 | 0.90528 |
+
+The fraction of decisions with at least one action-component change greater than 0.05 was:
+
+| Intervention | Agent A | Agent B |
+|---|---:|---:|
+| All LiDAR = `1.0` | 32.0% | 19.0% |
+| All LiDAR = `0.0` | 100.0% | 100.0% |
+
+For the all-zero condition, mean absolute longitudinal action changes were also substantial:
+
+- Agent A: `0.67608`
+- Agent B: `0.61496`
+
+### Interpretation
+
+These results established that both PPO policies responded strongly to sufficiently severe LiDAR observation changes.
+
+In particular, the all-zero condition changed the predicted action on every tested decision by more than the selected 0.05 threshold.
+
+Thus, the low Gaussian-noise sensitivity should not be interpreted as complete independence from LiDAR.
+
+The no-return replacement also produced a larger response than valid-return Gaussian noise.
+
+Agent B exhibited a smaller mean steering response than Agent A under the no-return condition.
+
+However, the agents followed different clean trajectories and encountered different observations. The experiment used one training seed per agent, and these counterfactual results did not measure completed driving outcomes.
+
+Therefore, the smaller steering response cannot independently establish that Agent B is more robust to LiDAR loss.
+
+The strong all-zero response also does not imply that either agent would necessarily fail if those actions were executed.
+
+The counterfactual experiment measured instantaneous action changes only.
+
+---
+
+## 10. Overall Findings
+
+The November 8 investigation produced five important findings.
+
+**Finding 1 — Gaussian observation corruption was successfully implemented and verified.**
+
+The wrappers modified only the intended LiDAR observations. Seeded reproducibility and zero-noise baseline reproduction were confirmed.
+
+**Finding 2 — Most LiDAR beams were already at maximum sensing range.**
+
+The five-scenario sensor audit found that approximately 97.35% of readings reported the maximum normalized distance.
+
+This made the distinction between detected returns and no-return beams important.
+
+**Finding 3 — Valid-return Gaussian noise had little effect on the tested driving outcomes.**
+
+Destination success and route completion remained nearly unchanged from σ = 0 through σ = 10 meters.
+
+No consistent Gaussian-noise robustness advantage was demonstrated.
+
+**Finding 4 — The neural-network policies were only weakly sensitive to valid-return Gaussian noise on the tested observations.**
+
+The matched-observation analysis showed small mean steering changes and almost no longitudinal action changes.
+
+**Finding 5 — Both agents nevertheless responded to complete LiDAR replacement.**
+
+Suppressing all detected returns produced larger steering changes, while setting all beams to zero produced very large steering and longitudinal changes.
+
+Therefore, the policies cannot accurately be described as completely ignoring LiDAR.
+
+---
+
+## 11. Limitations
+
+Several limitations must remain explicit in any final technical report.
+
+**Limited training-seed coverage**
+
+The Gaussian-noise and action-sensitivity diagnostics used only training seed 0 for Agent A and Agent B.
+
+The results do not characterize variation across all five independently trained policies.
+
+**Limited scenario coverage**
+
+The main Gaussian evaluation used ten validation scenarios rather than the complete set of fifty.
+
+The findings are exploratory and not sufficient for a statistically reliable A/B Gaussian-noise comparison.
+
+**Different policy trajectories**
+
+Agent A and Agent B did not necessarily visit the same states.
+
+The counterfactual comparisons control observations within each policy, but pooled action differences across agents are not perfectly state-matched comparisons.
+
+**Correlated decision-level measurements**
+
+Consecutive policy decisions within a driving episode are strongly related.
+
+Thousands of recorded action comparisons should not be interpreted as thousands of independent experimental replications.
+
+**Synthetic noise model**
+
+Valid-return Gaussian perturbations approximate uncertainty in measured distance but do not fully model real LiDAR failure modes, such as occlusion, motion artifacts, weather effects, or false detections.
+
+**Distribution shift**
+
+The complete all-zero and all-one LiDAR replacement conditions are severe observation interventions.
+
+In particular, all-zero replacement is not equivalent to physically disconnecting a real sensor.
+
+**No Gaussian-noise training**
+
+Neither Agent A nor refined Agent B was retrained with Gaussian LiDAR noise.
+
+These evaluations assess how the existing policies respond to noise, not whether training with Gaussian noise could produce better robustness.
+
+---
+
+## 12. Scientific Conclusion
+
+The investigation did not demonstrate a meaningful Gaussian-noise robustness advantage for either policy.
+
+Valid-return Gaussian LiDAR noise produced small immediate action changes and nearly unchanged destination-success outcomes across the tested scenarios.
+
+However, complete LiDAR replacement produced substantially larger action changes, establishing that the policies were not entirely insensitive to LiDAR observations.
+
+The earlier LiDAR-dropout experiments therefore remain subject to the original mechanistic caution: an agent's ability to function without LiDAR does not necessarily demonstrate robust obstacle perception when other simulator-provided features can support lane-following behavior.
+
+The refined Agent B experiment addresses a more direct version of this issue by intentionally degrading the two particularly informative lane-state features during training.
+
+The Gaussian-noise experiments are best documented as an exploratory negative result that clarified the observation-dependence of the existing policies.
+
+They do not invalidate the stronger, five-seed refined Agent B lane-state robustness results.
+
+---
+
+## 13. Experimental Artifacts and Reproducibility
+
+### Python Modules
+
+- `agent_b/lidar_gaussian_noise.py`
+- `agent_b/lidar_gaussian_valid_returns.py`
+- `agent_b/eval_gaussian_pilot.py`
+- `agent_b/eval_gaussian_10scenario.py`
+- `agent_b/agent_b_gaussian_action_sensitivity.py`
+- `agent_b/agent_b_lidar_ablation_sensitivity.py`
+
+### Saved Results
+
+**Gaussian 10-scenario evaluation**
+
+`results/agent_b/gaussian_valid_return_pilot/matched_a_b_s0_10scenarios_20261108T063003_949012Z/`
+
+**Gaussian action-sensitivity diagnostic**
+
+`results/agent_b/gaussian_action_sensitivity/frozen_A_B_s0_10scenarios_20261108T064428_179432Z/`
+
+**Complete LiDAR replacement diagnostic**
+
+`results/agent_b/lidar_ablation_sensitivity/frozen_A_B_s0_10scenarios_20261108T064930_235290Z/`
+
+These directories contain the relevant episode-level or action-level outputs and associated experimental metadata.
+
+Frozen checkpoint SHA-256 identifiers used in the uploaded Gaussian protocols:
+
+- Agent A: `95b8114c61b14fce225c7e07e46c9d91d95e57db6a425c26b510f711573dac95`
+- Agent B: `76244017dc18548981ccc61d20f4d84f364fb68a3da189c4e4afe5f530d3b83f`
+
+The original frozen training checkpoints were not changed.
+
+Reserved final-test scenarios `2000–2099` were not used.
+
+---
+
+## 14. Decision — Close the Exploratory LiDAR Diagnostics
+
+The Gaussian-noise investigation is considered complete for the current project phase.
+
+A full five-seed Gaussian-noise evaluation will not be conducted at this stage because the exploratory results do not establish a sufficiently strong or consistent outcome-level effect to justify prioritizing additional computation.
+
+This is a project-prioritization decision, not evidence that Gaussian-noise training or other sensor-corruption methods cannot work.
+
+The principal Agent B result remains the five-seed comparison demonstrating improved robustness under paired lane-state dropout.
+
+The next development phase will focus on **Agent C: Recurrent PPO with LSTM memory**.
+
+The primary comparison will be between refined Agent B and Agent C under an otherwise matched observation-dropout protocol.
+
+The key research question is:
+
+**Can temporal memory improve an autonomous driving policy's robustness to intermittent loss of informative lane-state observations, beyond what can be achieved through dropout-trained feed-forward PPO alone?**
+
+Agent C development should preserve the frozen environment, training/validation/test splits, observation definitions, masking mechanism, and evaluation protocol so that the influence of recurrence can be studied as directly as possible.
+
+**Status: LiDAR diagnostics completed. Agent A and refined Agent B remain frozen. Agent C planning begins.**

@@ -1,0 +1,8 @@
+{
+  "exp20/README.md": "1147558f53e885d684b9ed705daad7ded0df5ef42c89339beb1de04c5f7672f4",
+  "exp20/Start_20Seed.ps1": "2e805d64fc7bfcdcf0f42a1646ce71c04c935dc2e37cb96a61621b38277230d3",
+  "exp20/Status_20Seed.ps1": "15df2511faa272cbbd458ce69d789631e5d6142c764178f246811b93d583823f",
+  "exp20/__init__.py": "4cb9f8b1ba03afc9c32237d101c4cd52406bf03fde07d046c12c8b25a3ae493e",
+  "exp20/queue.py": "847cf0ce041227e575e37fa9810afc336531a01061b74fcce5279474a1fe4a4d",
+  "exp20/train_c_extension.py": "1e9469d70bdf2354a0ef84e8ec0bead8710f08186ab7df8c5d7190ac47403a6f"
+}
