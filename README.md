@@ -8,12 +8,6 @@
 
 <div align="center">
 
-| 📄 **FINAL PROJECT PAPER** |
-| :---: |
-| ### **[👉 CLICK HERE TO VIEW THE FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** |
-
-<br>
-
 ### 🎥 Project Video Demonstration
 [![Watch the Project Video](https://youtube.com)](https://youtube.com)
 
