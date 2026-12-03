@@ -1,12 +1,11 @@
-
 <div align="center">
 
 | 📄 **FINAL PROJECT PAPER** | 🎥 **PROJECT VIDEO DEMO** |
 | :---: | :---: |
-| ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[▶️ WATCH ON YOUTUBE ◀️](https://youtube.com)** |
-
+| ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[▶️ WATCH ON YOUTUBE ◀️](https://www.youtube.com/watch?v=Cj8V-b_x1pM)** |
 
 </div>
+
 
  
  # MetaDrive Autonomous Driving with Robust Reinforcement Learning
