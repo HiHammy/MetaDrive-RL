@@ -5,3 +5,16 @@ ppo_smoke.zip
 checkpoints/
 logs/
 results/
+# Generated experiment output
+results/
+parallel_logs/
+
+# Local inventory and evidence archives
+MetaDriveRL_Evidence_Pack.zip
+MetaDriveRL_Data_Inventory.csv
+MetaDriveRL_Tree.txt
+
+# Local credentials
+.env
+*.pem
+*.key
