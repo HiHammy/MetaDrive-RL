@@ -2,7 +2,7 @@
 
 | 📄 **FINAL PROJECT PAPER** |
 | :---: |
-| ### **[👉 CLICK HERE TO VIEW THE FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** |
+|  **[👉 CLICK HERE TO VIEW THE FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** |
 
 </div>
 
