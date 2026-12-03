@@ -1,4 +1,4 @@
-> 📄 **Full Paper:** [Click here to view the Final Project Report (PDF)](./Final%20Project%20Arrant%20and%20Jones.pdf)
+[![Read Full Report](https://shields.io📄_READ_FULL_FINAL_REPORT-PDF-500000?style=for-the-badge)](./Final%20Project%20Arrant%20and%20Jones.pdf)
 
  
  
