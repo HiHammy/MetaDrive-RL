@@ -10,7 +10,7 @@
  
  # MetaDrive Autonomous Driving with Robust Reinforcement Learning
 
-Texas A&M University — CSCE 642 Deep Reinforcement Learning
+Texas A&M University — CSCE 642 Deep Reinforcement Learning - Fall 2026
 
 Authors: Michael Arrant and Sophie Jones
 
