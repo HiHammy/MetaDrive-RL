@@ -13,6 +13,13 @@
 
 </div>
 
+<div align="center">
+
+| 📄 **FINAL PROJECT PAPER** | 🎥 **PROJECT VIDEO DEMO** |
+| :---: | :---: |
+| ### **[👉 VIEW FULL REPORT (PDF) 👈](./Final%20Project%20Arrant%20and%20Jones.pdf)** | ### **[▶️ WATCH ON YOUTUBE ◀️](https://youtube.com)** |
+
+</div>
 
  
  # MetaDrive Autonomous Driving with Robust Reinforcement Learning
